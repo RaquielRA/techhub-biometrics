@@ -2,433 +2,2806 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TechHub | BioMetrics — Gestão de Atletas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Futebol Saúde — Painel de Saúde do Atleta | BioMetrics • TechHub</title>
+
+  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons via CDN -->
   <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Chart.js via CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              primary: '#0F2942',
+              dark: '#091A2B',
+              accent: '#0284C7',
+              light: '#E0F2FE',
+              bg: '#F8FAFC',
+              border: '#E2E8F0'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    body { font-family: 'Inter', sans-serif; }
-    .hidden-view { display: none !important; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F1F5F9;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #CBD5E1;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94A3B8;
+    }
+
+    .pb-safe {
+      padding-bottom: max(5.5rem, env(safe-area-inset-bottom));
+    }
+
+    .touch-target {
+      min-height: 44px;
+    }
+
+    input[type="range"] {
+      accent-color: #0284C7;
+      cursor: pointer;
+    }
+
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+<body class="bg-[#F8FAFC] text-slate-900 antialiased">
 
-  <!-- TELA DE LOGIN -->
-  <div id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950/30">
-    <div class="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
-      <div class="flex items-center gap-3 mb-6">
-        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-          <i data-lucide="activity" class="w-6 h-6"></i>
+  <!-- ===================================================================== -->
+  <!-- MODO DISPLAY (TELÃO / SALA DE PREPARAÇÃO — SOB DEMANDA)               -->
+  <!-- ===================================================================== -->
+  <div id="displayModeOverlay" class="hidden fixed inset-0 z-50 bg-[#091A2B] text-white overflow-y-auto">
+    <div class="max-w-7xl mx-auto p-4 sm:p-8 space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-700/80 pb-5">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl bg-sky-500/20 border border-sky-400/30 flex items-center justify-center">
+            <i data-lucide="activity" class="w-7 h-7 text-sky-400"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">BioMetrics • Modo Display</span>
+              <span id="displayCategoryBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300">Todas as Categorias</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">Painel de Prontidão do Elenco — Futebol Saúde</h1>
+          </div>
         </div>
-        <div>
-          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">TechHub</span>
-          <h1 class="text-xl font-bold text-white leading-tight">BioMetrics Atletas</h1>
+        <div class="flex items-center gap-3">
+          <div class="text-right hidden md:block">
+            <p class="text-xs text-slate-400">Atualizado em tempo real</p>
+            <p id="displayClock" class="text-lg font-bold tabular-nums text-slate-200">--:--</p>
+          </div>
+          <button onclick="toggleDisplayMode(false)" class="touch-target px-5 py-2.5 rounded-xl bg-white text-[#0F2942] font-bold hover:bg-slate-100 transition flex items-center gap-2 shadow-lg">
+            <i data-lucide="minimize-2" class="w-5 h-5"></i>
+            <span>Sair do Modo Display</span>
+          </button>
         </div>
       </div>
 
-      <p class="text-sm text-slate-400 mb-6">
-        Plataforma de monitoramento biométrico, desempenho físico, acompanhamento educacional e conformidade LGPD.
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="rounded-2xl bg-emerald-950/70 border-2 border-emerald-500/50 p-6 flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2 text-emerald-400 font-bold text-sm uppercase tracking-wider">
+              <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+              <span>Aptos / Verde</span>
+            </div>
+            <p id="displayGreenCount" class="text-5xl sm:text-6xl font-extrabold tabular-nums text-white mt-2">0</p>
+            <p class="text-sm text-emerald-200/80 mt-1">Liberados para treino integral</p>
+          </div>
+          <div class="w-16 h-16 rounded-2xl bg-emerald-500/20 flex items-center justify-center">
+            <i data-lucide="shield-check" class="w-9 h-9 text-emerald-400"></i>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-amber-950/70 border-2 border-amber-500/50 p-6 flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2 text-amber-400 font-bold text-sm uppercase tracking-wider">
+              <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+              <span>Atenção / Amarelo</span>
+            </div>
+            <p id="displayYellowCount" class="text-5xl sm:text-6xl font-extrabold tabular-nums text-white mt-2">0</p>
+            <p class="text-sm text-amber-200/80 mt-1">Monitorar carga, sono, escola ou LGPD</p>
+          </div>
+          <div class="w-16 h-16 rounded-2xl bg-amber-500/20 flex items-center justify-center">
+            <i data-lucide="eye" class="w-9 h-9 text-amber-400"></i>
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-rose-950/70 border-2 border-rose-500/50 p-6 flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2 text-rose-400 font-bold text-sm uppercase tracking-wider">
+              <i data-lucide="alert-octagon" class="w-5 h-5"></i>
+              <span>Crítico / Vermelho</span>
+            </div>
+            <p id="displayRedCount" class="text-5xl sm:text-6xl font-extrabold tabular-nums text-white mt-2">0</p>
+            <p class="text-sm text-rose-200/80 mt-1">Afastados, lesão ativa ou alerta crítico</p>
+          </div>
+          <div class="w-16 h-16 rounded-2xl bg-rose-500/20 flex items-center justify-center">
+            <i data-lucide="heart-pulse" class="w-9 h-9 text-rose-400"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-xl font-bold flex items-center gap-2">
+            <i data-lucide="siren" class="w-6 h-6 text-amber-400"></i>
+            <span>Prioridades de Acompanhamento da Comissão (Clique para abrir ficha)</span>
+          </h2>
+          <span id="displayPrioritySubtitle" class="text-xs text-slate-400">Atletas em Vermelho e Amarelo</span>
+        </div>
+        <div id="displayPriorityList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <p class="text-xs text-slate-400 text-center">
+        Aviso obrigatório: Os indicadores e alertas em cores (Verde, Amarelo e Vermelho) apoiam a equipe e não substituem a avaliação de profissionais (médico, fisioterapeuta/preparador físico, nutricionista, psicólogo, pedagogo e comissão técnica).
       </p>
+    </div>
+  </div>
 
-      <!-- BOTÃO DE ACESSO RÁPIDO (SUBSTITUI O LOGIN COM 1 TOQUE) -->
-      <button type="button" id="btn-quick-access" onclick="enterDashboard('Acesso Rápido (Demonstração)')"
-        class="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20 mb-5 cursor-pointer">
-        <i data-lucide="zap" class="w-4 h-4"></i>
-        Entrar com Acesso Rápido
-      </button>
+  <!-- ===================================================================== -->
+  <!-- SHELL PRINCIPAL DO SISTEMA                                            -->
+  <!-- ===================================================================== -->
+  <div class="min-h-screen flex flex-col lg:flex-row">
 
-      <div class="relative flex items-center justify-center my-4">
-        <div class="border-t border-slate-800 w-full"></div>
-        <span class="bg-slate-900 px-3 text-xs text-slate-500 uppercase">ou credenciais</span>
-        <div class="border-t border-slate-800 w-full"></div>
+    <!-- SIDEBAR DESKTOP (lg >= 1024px) -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-[#0F2942] text-white border-r border-slate-800 z-30">
+      <div class="p-5 border-b border-white/10">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#0284C7] flex items-center justify-center shadow-md shrink-0">
+            <i data-lucide="activity" class="w-6 h-6 text-white"></i>
+          </div>
+          <div>
+            <span class="font-extrabold text-base tracking-tight block">Futebol Saúde</span>
+            <p class="text-[11px] text-sky-300 font-medium">BioMetrics • Grupo TechHub</p>
+          </div>
+        </div>
       </div>
 
-      <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
-        <div>
-          <label for="email" class="block text-xs font-medium text-slate-300 mb-1.5">E-mail institucional</label>
-          <input id="email" type="email" value="coordenacao@techhub.com.br" placeholder="seu@email.com"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-        </div>
-        <div>
-          <label for="password" class="block text-xs font-medium text-slate-300 mb-1.5">Senha</label>
-          <input id="password" type="password" value="123456" placeholder="••••••••"
-            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
-        </div>
-        <button type="submit"
-          class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition cursor-pointer">
-          Entrar com E-mail
-        </button>
-      </form>
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <p class="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Monitoramento</p>
 
-      <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
-        <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Dados protegidos (LGPD)</span>
-        <span>v1.0 • TechHub</span>
+        <button onclick="navigateTo('overview')" data-nav="overview" class="nav-btn w-full touch-target flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="layout-dashboard" class="w-5 h-5 shrink-0"></i>
+          <span>Visão Geral do Elenco</span>
+        </button>
+
+        <button onclick="navigateTo('athletes')" data-nav="athletes" class="nav-btn w-full touch-target flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="users" class="w-5 h-5 shrink-0"></i>
+          <span>Lista de Atletas (26)</span>
+        </button>
+
+        <button onclick="navigateTo('checkin')" data-nav="checkin" class="nav-btn w-full touch-target flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="clipboard-check" class="w-5 h-5 shrink-0"></i>
+          <span>Check-in & Carga Diária</span>
+        </button>
+
+        <button onclick="navigateTo('analytics')" data-nav="analytics" class="nav-btn w-full touch-target flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="bar-chart-3" class="w-5 h-5 shrink-0"></i>
+          <span>Gráficos & Evolução</span>
+        </button>
+
+        <p class="px-3 pt-4 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Multidisciplinar & LGPD</p>
+
+        <button onclick="navigateTo('wellness_edu')" data-nav="wellness_edu" class="nav-btn w-full touch-target flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="graduation-cap" class="w-5 h-5 shrink-0"></i>
+          <span>Nutrição, Médico & Escola</span>
+        </button>
+
+        <button onclick="navigateTo('lgpd')" data-nav="lgpd" class="nav-btn w-full touch-target flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition text-left">
+          <i data-lucide="shield-alert" class="w-5 h-5 shrink-0"></i>
+          <span>LGPD & Perfis de Acesso</span>
+        </button>
+      </nav>
+
+      <div class="p-4 border-t border-white/10 bg-[#091A2B]/60 space-y-1.5">
+        <div class="flex items-center gap-2 text-xs text-slate-300">
+          <i data-lucide="award" class="w-4 h-4 text-sky-400 shrink-0"></i>
+          <span class="font-semibold">Engenharia de Software</span>
+        </div>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Universidade de Vassouras • Práticas Extensionistas e Integradoras
+        </p>
+      </div>
+    </aside>
+
+    <!-- ÁREA DE CONTEÚDO PRINCIPAL -->
+    <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
+
+      <!-- TOPBAR SUPERIOR -->
+      <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-[#E2E8F0]">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5">
+            <div class="lg:hidden w-9 h-9 rounded-xl bg-[#0F2942] flex items-center justify-center text-white shrink-0">
+              <i data-lucide="activity" class="w-5 h-5 text-sky-400"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="lg:hidden font-extrabold text-sm text-[#0F2942]">Futebol Saúde</span>
+                <span class="hidden lg:inline text-xs font-semibold text-[#0284C7] uppercase tracking-wider">Módulo BioMetrics</span>
+              </div>
+              <h2 id="pageTitle" class="text-sm sm:text-base font-bold text-slate-900 leading-tight">Visão Geral do Elenco</h2>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap justify-end flex-1 sm:flex-initial">
+            <select id="globalCategoryFilter" onchange="setCategoryFilter(this.value)" aria-label="Filtrar por categoria"
+              class="touch-target px-2.5 py-2 text-xs sm:text-sm font-medium bg-slate-50 border border-[#E2E8F0] rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0284C7]">
+              <option value="Todas">Todas Categorias (26)</option>
+              <option value="Sub-15">Sub-15</option>
+              <option value="Sub-17">Sub-17</option>
+              <option value="Sub-20">Sub-20</option>
+              <option value="Profissional">Profissional</option>
+            </select>
+
+            <div class="relative hidden sm:block">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="globalSearchInput" type="text" oninput="setSearchQuery(this.value)" placeholder="Buscar atleta, posição..."
+                class="touch-target pl-9 pr-3 py-2 text-sm bg-slate-50 border border-[#E2E8F0] rounded-xl w-44 md:w-56 focus:outline-none focus:ring-2 focus:ring-[#0284C7]" />
+            </div>
+
+            <select id="activeRoleSelect" onchange="setActiveRole(this.value)" aria-label="Perfil de acesso LGPD"
+              class="hidden md:block touch-target px-2.5 py-2 text-xs font-semibold bg-sky-50 border border-sky-200 rounded-xl text-[#0F2942] focus:outline-none focus:ring-2 focus:ring-[#0284C7]">
+              <option value="Coordenador Geral">Perfil: Coordenador Geral</option>
+              <option value="Médico / Fisio">Perfil: Médico / Fisio</option>
+              <option value="Preparador Físico">Perfil: Preparador Físico</option>
+              <option value="Nutricionista">Perfil: Nutricionista</option>
+              <option value="Pedagogo / Base">Perfil: Pedagogo / Base</option>
+              <option value="Comissão Técnica">Perfil: Comissão Técnica</option>
+            </select>
+
+            <button onclick="toggleDisplayMode(true)" title="Abrir Modo Display (Telão)"
+              class="hidden sm:inline-flex touch-target px-3 py-2 rounded-xl bg-[#0F2942] text-white text-xs font-semibold hover:bg-[#091A2B] transition items-center gap-1.5">
+              <i data-lucide="monitor" class="w-4 h-4 text-sky-300"></i>
+              <span class="hidden xl:inline">Modo Display</span>
+            </button>
+
+            <button onclick="resetDefaultData()" title="Restaurar dados padrão"
+              class="hidden sm:inline-flex touch-target px-3 py-2 rounded-xl bg-white border border-[#E2E8F0] text-slate-700 text-xs font-semibold hover:bg-slate-50 transition items-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-4 h-4 text-slate-500"></i>
+              <span class="hidden xl:inline">Restaurar dados</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="sm:hidden px-3 pb-2.5">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="mobileSearchInput" type="text" oninput="setSearchQuery(this.value)" placeholder="Buscar atleta por nome, apelido ou posição..."
+              class="touch-target w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-[#E2E8F0] rounded-xl focus:outline-none focus:ring-2 focus:ring-[#0284C7]" />
+          </div>
+        </div>
+      </header>
+
+      <!-- AVISO OBRIGATÓRIO -->
+      <div class="bg-amber-50/90 border-b border-amber-200/80 px-3 sm:px-6 py-2">
+        <div class="max-w-7xl mx-auto flex items-start sm:items-center gap-2 text-xs text-amber-950">
+          <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0"></i>
+          <p>
+            <strong>Aviso de Apoio à Decisão:</strong> Os indicadores e alertas em cores (<strong>Verde</strong>, <strong>Amarelo</strong> e <strong>Vermelho</strong>) apoiam a equipe e <strong>não substituem</strong> a avaliação de profissionais (médico, fisioterapeuta/preparador físico, nutricionista, psicólogo, pedagogo e comissão técnica).
+          </p>
+        </div>
+      </div>
+
+      <!-- CONTEÚDO DINÂMICO -->
+      <main id="mainContent" class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 pb-safe space-y-6"></main>
+
+      <!-- RODAPÉ COM INTEGRAÇÃO FUTURA -->
+      <footer class="max-w-7xl w-full mx-auto px-3 sm:px-6 pb-24 lg:pb-8">
+        <div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs text-slate-600">
+          <div class="flex items-start sm:items-center gap-2.5">
+            <span class="px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-bold shrink-0">Integração Técnica/Tática (Futuro)</span>
+            <span>Ponto de união previsto com o módulo técnico/tático (scouts, mapas de calor tático e minutos oficiais) sem misturar com o escopo de saúde, nutrição e educação deste MVP.</span>
+          </div>
+          <div class="text-slate-400 shrink-0 font-medium">
+            BioMetrics MVP • TechHub • Univ. de Vassouras
+          </div>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION BAR MOBILE & TABLET (< 1024px) -->
+  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E2E8F0] shadow-lg">
+    <div class="grid grid-cols-5 h-16">
+      <button onclick="navigateTo('overview')" data-mobile-nav="overview" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span>Elenco</span>
+      </button>
+      <button onclick="navigateTo('athletes')" data-mobile-nav="athletes" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
+        <i data-lucide="users" class="w-5 h-5"></i>
+        <span>Atletas</span>
+      </button>
+      <button onclick="navigateTo('checkin')" data-mobile-nav="checkin" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
+        <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+        <span>Check-in</span>
+      </button>
+      <button onclick="navigateTo('analytics')" data-mobile-nav="analytics" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span>Gráficos</span>
+      </button>
+      <button onclick="toggleMobileMoreDrawer(true)" data-mobile-nav="more" class="mobile-nav-btn flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-600">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+        <span>Mais</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- GAVETA MOBILE ("MAIS") -->
+  <div id="mobileMoreDrawer" class="hidden fixed inset-0 z-40 lg:hidden">
+    <div onclick="toggleMobileMoreDrawer(false)" class="absolute inset-0 bg-slate-900/50"></div>
+    <div class="absolute bottom-0 inset-x-0 bg-white rounded-t-3xl p-5 space-y-4 shadow-2xl border-t border-slate-200 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[#0284C7]">BioMetrics • Menu Completo</p>
+          <h3 class="text-base font-bold text-slate-900">Módulos & Ferramentas</h3>
+        </div>
+        <button onclick="toggleMobileMoreDrawer(false)" class="touch-target w-11 h-11 rounded-xl bg-slate-100 flex items-center justify-center text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Perfil Ativo (Controle LGPD por Área)</label>
+        <select id="mobileRoleSelect" onchange="setActiveRole(this.value)" class="touch-target w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-300 rounded-xl">
+          <option value="Coordenador Geral">Coordenador Geral (Acesso Completo)</option>
+          <option value="Médico / Fisio">Médico / Fisio</option>
+          <option value="Preparador Físico">Preparador Físico</option>
+          <option value="Nutricionista">Nutricionista</option>
+          <option value="Pedagogo / Base">Pedagogo / Base</option>
+          <option value="Comissão Técnica">Comissão Técnica</option>
+        </select>
+      </div>
+
+      <div class="grid grid-cols-1 gap-2">
+        <button onclick="toggleMobileMoreDrawer(false); navigateTo('wellness_edu');" class="touch-target w-full flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-left font-semibold text-slate-800">
+          <i data-lucide="graduation-cap" class="w-5 h-5 text-[#0284C7]"></i>
+          <span>Nutrição, Médico & Escola</span>
+        </button>
+        <button onclick="toggleMobileMoreDrawer(false); navigateTo('lgpd');" class="touch-target w-full flex items-center gap-3 p-3.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-left font-semibold text-slate-800">
+          <i data-lucide="shield-alert" class="w-5 h-5 text-[#0284C7]"></i>
+          <span>LGPD & Perfis de Acesso</span>
+        </button>
+        <button onclick="toggleMobileMoreDrawer(false); toggleDisplayMode(true);" class="touch-target w-full flex items-center gap-3 p-3.5 rounded-xl bg-[#0F2942] text-white text-left font-semibold">
+          <i data-lucide="monitor" class="w-5 h-5 text-sky-300"></i>
+          <span>Modo Display (Telão)</span>
+        </button>
+        <button onclick="toggleMobileMoreDrawer(false); resetDefaultData();" class="touch-target w-full flex items-center gap-3 p-3.5 rounded-xl bg-amber-50 text-amber-900 border border-amber-200 text-left font-semibold">
+          <i data-lucide="rotate-ccw" class="w-5 h-5 text-amber-700"></i>
+          <span>Restaurar Dados Padrão (26 Atletas)</span>
+        </button>
+        <button onclick="toggleMobileMoreDrawer(false)" class="touch-target w-full flex items-center justify-center gap-2 p-3 rounded-xl border border-slate-200 text-slate-600 font-semibold">
+          <span>Sair</span>
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- DASHBOARD PRINCIPAL -->
-  <div id="dashboard-view" class="hidden-view min-h-screen flex flex-col">
-    <!-- TOPBAR -->
-    <header class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
-      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-            <i data-lucide="activity" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="font-bold text-white text-base">TechHub BioMetrics</h2>
-              <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-medium">Ativo</span>
-            </div>
-            <p id="session-label" class="text-xs text-slate-400">Sessão: Acesso Rápido</p>
-          </div>
-        </div>
-
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="logoutDashboard()"
-            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-            Sair
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <!-- NAVEGAÇÃO POR ABAS -->
-    <nav class="bg-slate-900/60 border-b border-slate-800 px-4 overflow-x-auto">
-      <div class="max-w-7xl mx-auto flex gap-2 py-2.5">
-        <button type="button" data-tab="overview" onclick="switchTab('overview')"
-          class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Visão Geral
-        </button>
-        <button type="button" data-tab="athletes" onclick="switchTab('athletes')"
-          class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-          <i data-lucide="users" class="w-4 h-4"></i> Atletas & Biometria
-        </button>
-        <button type="button" data-tab="education" onclick="switchTab('education')"
-          class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-          <i data-lucide="graduation-cap" class="w-4 h-4"></i> Educação & Saúde
-        </button>
-        <button type="button" data-tab="lgpd" onclick="switchTab('lgpd')"
-          class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
-          <i data-lucide="shield-check" class="w-4 h-4"></i> Conformidade LGPD
-        </button>
-      </div>
-    </nav>
-
-    <!-- CONTEÚDO -->
-    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
-
-      <!-- ABA 1: VISÃO GERAL -->
-      <section id="tab-overview" class="tab-panel space-y-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
-              <span>Atletas Monitorados</span>
-              <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
-            </div>
-            <p id="kpi-total" class="text-2xl font-bold text-white">6</p>
-            <p class="text-xs text-emerald-400 mt-1">100% com consentimento ativo</p>
-          </div>
-
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
-              <span>FC Média em Repouso</span>
-              <i data-lucide="heart-pulse" class="w-4 h-4 text-rose-400"></i>
-            </div>
-            <p class="text-2xl font-bold text-white">58 bpm</p>
-            <p class="text-xs text-slate-400 mt-1">Faixa ideal de condicionamento</p>
-          </div>
-
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
-              <span>VO₂ Máx Médio</span>
-              <i data-lucide="wind" class="w-4 h-4 text-sky-400"></i>
-            </div>
-            <p class="text-2xl font-bold text-white">54,8 mL/kg</p>
-            <p class="text-xs text-sky-400 mt-1">+3,2% nos últimos 30 dias</p>
-          </div>
-
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
-              <span>Frequência Escolar</span>
-              <i data-lucide="book-open-check" class="w-4 h-4 text-amber-400"></i>
-            </div>
-            <p class="text-2xl font-bold text-white">96,4%</p>
-            <p class="text-xs text-amber-400 mt-1">Meta mínima: 85%</p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <h3 class="text-sm font-semibold text-white mb-3">Evolução de Recuperação & Carga Semanal</h3>
-            <div class="h-64">
-              <canvas id="recoveryChart"></canvas>
-            </div>
-          </div>
-
-          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
-            <h3 class="text-sm font-semibold text-white mb-3">Índice de Aptidão por Modalidade</h3>
-            <div class="h-64">
-              <canvas id="modalityChart"></canvas>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ABA 2: ATLETAS & BIOMETRIA -->
-      <section id="tab-athletes" class="tab-panel hidden-view space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
-          <div>
-            <h3 class="text-base font-bold text-white">Painel Biométrico dos Atletas</h3>
-            <p class="text-xs text-slate-400">Busque por nome ou modalidade para filtrar os registros.</p>
-          </div>
-          <input id="search-athlete" type="text" oninput="renderAthletes()" placeholder="Filtrar atleta ou esporte..."
-            class="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500 sm:w-64" />
-        </div>
-
-        <div id="athletes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-      </section>
-
-      <!-- ABA 3: EDUCAÇÃO & SAÚDE -->
-      <section id="tab-education" class="tab-panel hidden-view space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-          <h3 class="text-base font-bold text-white">Acompanhamento Educacional e Preventivo</h3>
-          <p class="text-sm text-slate-400">
-            Integração entre rendimento esportivo, assiduidade acadêmica e triagem clínica periódica.
-          </p>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
-            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
-              <span class="text-xs font-semibold text-emerald-400">Triagem Cardiológica</span>
-              <p class="text-lg font-bold text-white mt-1">100% em dia</p>
-              <p class="text-xs text-slate-400 mt-1">ECG e avaliação clínica validados sem restrições.</p>
-            </div>
-            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
-              <span class="text-xs font-semibold text-sky-400">Acompanhamento Escolar</span>
-              <p class="text-lg font-bold text-white mt-1">Média Geral: 8,4</p>
-              <p class="text-xs text-slate-400 mt-1">Todos os atletas acima do critério de elegibilidade.</p>
-            </div>
-            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
-              <span class="text-xs font-semibold text-amber-400">Hidratação & Sono</span>
-              <p class="text-lg font-bold text-white mt-1">7h45m / noite</p>
-              <p class="text-xs text-slate-400 mt-1">Monitoramento diário via questionário matinal.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- ABA 4: LGPD -->
-      <section id="tab-lgpd" class="tab-panel hidden-view space-y-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
-          <div class="flex items-center gap-2.5">
-            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i>
-            <h3 class="text-base font-bold text-white">Governança de Dados Sensíveis (LGPD — Lei nº 13.709/2018)</h3>
-          </div>
-          <p class="text-sm text-slate-400">
-            Dados biométricos e de saúde são classificados como dados pessoais sensíveis (Art. 11) e tratados mediante consentimento específico do titular ou responsável legal.
-          </p>
-          <div class="space-y-2.5 text-xs text-slate-300">
-            <div class="p-3.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between">
-              <span>Termo de Consentimento Biométrico Digital</span>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">Assinado (6/6)</span>
-            </div>
-            <div class="p-3.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between">
-              <span>Anonimização para Relatórios Estatísticos</span>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">Habilitada</span>
-            </div>
-            <div class="p-3.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between">
-              <span>Controle de Acesso por Perfil Técnico</span>
-              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">Ativo</span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-    </main>
+  <!-- TOAST -->
+  <div id="toastNotification" class="hidden fixed bottom-20 lg:bottom-6 right-4 z-50 bg-[#0F2942] text-white px-4 py-3 rounded-xl shadow-xl border border-sky-400/30 flex items-center gap-2.5 text-sm font-medium max-w-sm">
+    <i data-lucide="check-circle" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+    <span id="toastMessage">Ação concluída!</span>
   </div>
 
   <script>
-    const athletesData = [
-      { name: "Lucas Andrade", sport: "Atletismo • 400m", fc: 54, vo2: 61.2, recovery: 94, school: "98%", status: "Liberado" },
-      { name: "Mariana Costa", sport: "Natação • 200m Livre", fc: 56, vo2: 58.5, recovery: 91, school: "97%", status: "Liberado" },
-      { name: "Gabriel Ferreira", sport: "Futebol • Meio-campo", fc: 60, vo2: 55.0, recovery: 85, school: "94%", status: "Atenção Carga" },
-      { name: "Beatriz Souza", sport: "Basquete • Ala", fc: 59, vo2: 52.4, recovery: 90, school: "99%", status: "Liberado" },
-      { name: "Rafael Oliveira", sport: "Ciclismo • Estrada", fc: 51, vo2: 64.1, recovery: 95, school: "95%", status: "Liberado" },
-      { name: "Camila Martins", sport: "Vôlei • Levantadora", fc: 62, vo2: 50.8, recovery: 88, school: "96%", status: "Liberado" }
-    ];
+    // =========================================================================
+    // 1. FOTO ÚNICA DE BIBLIOTECA PARA TODOS OS ATLETAS
+    // =========================================================================
+    const STORAGE_KEY = 'futebol_saude_biometrics_v3_single_photo';
 
-    let chartsInitialized = false;
+    // Foto única de biblioteca (.jpg) com fallback local seguro (./player-default.jpg)
+    const DEFAULT_PLAYER_PHOTO = 'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=240&q=80';
 
-    function enterDashboard(sourceLabel) {
-      const loginView = document.getElementById("login-view");
-      const dashboardView = document.getElementById("dashboard-view");
-      const sessionLabel = document.getElementById("session-label");
-
-      if (sessionLabel && sourceLabel) {
-        sessionLabel.textContent = "Sessão: " + sourceLabel;
-      }
-
-      loginView.classList.add("hidden-view");
-      dashboardView.classList.remove("hidden-view");
-      window.scrollTo(0, 0);
-
-      renderAthletes();
-      if (!chartsInitialized) {
-        initCharts();
-        chartsInitialized = true;
-      }
-      if (window.lucide) {
-        lucide.createIcons();
+    function handlePhotoError(imgEl) {
+      if (!imgEl.dataset.triedLocal) {
+        imgEl.dataset.triedLocal = '1';
+        imgEl.src = './player-default.jpg';
+      } else {
+        imgEl.onerror = null;
+        imgEl.style.display = 'none';
       }
     }
 
-    function handleLoginSubmit(event) {
-      event.preventDefault();
-      const emailInput = document.getElementById("email");
-      const userLabel = emailInput && emailInput.value.trim() ? emailInput.value.trim() : "Usuário TechHub";
-      enterDashboard(userLabel);
+    // =========================================================================
+    // 2. BASE DE DADOS FICTÍCIA: 26 ATLETAS
+    // =========================================================================
+    function buildInitialAthletes() {
+      const daysLabels = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Hoje'];
+      const weeksLabels = ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6'];
+
+      const rawRoster = [
+        // SUB-15 (6)
+        {
+          id: 'ATL-01', name: 'Lucas Gabriel Ferreira', nickname: 'Lucão', shirt: 1, age: 14, category: 'Sub-15', position: 'Goleiro',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Excelente recuperação de sono e índice de bem-estar estável.',
+          wellness: { fatigue: 4, sleep: 5, soreness: 4, stress: 5, humor: 5 },
+          training: { rpe: 6, minutes: 75, weeklyLoads: [420, 450, 480, 440, 460, 450] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 66.2, bodyFat: 11.4 },
+            { month: 'Out/2026', weight: 66.8, bodyFat: 11.1 },
+            { month: 'Nov/2026', weight: 67.1, bodyFat: 10.9 }
+          ],
+          education: { frequency: 96, averageGrade: 8.4, bimester: '4º Bimestre', notes: 'Frequência exemplar e bom rendimento escolar.' },
+          lgpd: { athleteConsent: true, guardianName: 'Marcos Antônio Ferreira', guardianConsent: true, updatedAt: '12/02/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.2, 4.4, 4.5, 4.4, 4.6, 4.6], load: [410, 430, 460, 440, 455, 450], weight: [65.8, 66.0, 66.2, 66.5, 66.8, 67.1] },
+          teamNotes: 'Boa resposta aos treinos específicos da posição.'
+        },
+        {
+          id: 'ATL-02', name: 'Enzo Henrique Costa', nickname: 'Enzo', shirt: 4, age: 15, category: 'Sub-15', position: 'Zagueiro',
+          availability: 'Apto', status: 'amarelo', checkinDoneToday: true,
+          reason: 'Frequência escolar em 74% — acompanhamento pedagógico ativo.',
+          wellness: { fatigue: 4, sleep: 4, soreness: 4, stress: 3, humor: 4 },
+          training: { rpe: 7, minutes: 80, weeklyLoads: [510, 540, 560, 520, 550, 560] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 69.0, bodyFat: 11.8 },
+            { month: 'Out/2026', weight: 69.5, bodyFat: 11.5 },
+            { month: 'Nov/2026', weight: 69.8, bodyFat: 11.3 }
+          ],
+          education: { frequency: 74, averageGrade: 6.4, bimester: '4º Bimestre', notes: 'Reforço escolar agendado com família e pedagogia.' },
+          lgpd: { athleteConsent: true, guardianName: 'Patrícia Helena Costa', guardianConsent: true, updatedAt: '18/02/2026' },
+          heatmap: ['verde', 'verde', 'amarelo', 'verde', 'amarelo', 'amarelo', 'amarelo'],
+          timeline: { wellness: [4.0, 4.1, 3.9, 4.0, 3.8, 3.8], load: [490, 520, 550, 530, 545, 560], weight: [68.4, 68.8, 69.0, 69.3, 69.5, 69.8] },
+          teamNotes: 'Fisicamente apto; acompanhamento educacional em curso.'
+        },
+        {
+          id: 'ATL-03', name: 'Matheus Vinícius Rocha', nickname: 'Matheuzinho', shirt: 10, age: 14, category: 'Sub-15', position: 'Meia',
+          availability: 'Limitado', status: 'vermelho', checkinDoneToday: true,
+          reason: 'Dor muscular acentuada na coxa direita e restrição médica de impacto.',
+          wellness: { fatigue: 2, sleep: 3, soreness: 2, stress: 2, humor: 3 },
+          training: { rpe: 4, minutes: 40, weeklyLoads: [560, 580, 590, 310, 200, 160] },
+          injuries: [
+            { id: 'LES-101', type: 'Contratura muscular grau I', bodyPart: 'Coxa posterior direita', daysOut: 6, date: '26/11/2026', active: true }
+          ],
+          nutrition: [
+            { month: 'Set/2026', weight: 58.4, bodyFat: 10.2 },
+            { month: 'Out/2026', weight: 58.9, bodyFat: 10.0 },
+            { month: 'Nov/2026', weight: 59.0, bodyFat: 10.1 }
+          ],
+          education: { frequency: 92, averageGrade: 8.1, bimester: '4º Bimestre', notes: 'Ótimo rendimento escolar.' },
+          lgpd: { athleteConsent: true, guardianName: 'Carlos Eduardo Rocha', guardianConsent: true, updatedAt: '10/01/2026' },
+          heatmap: ['verde', 'amarelo', 'amarelo', 'vermelho', 'vermelho', 'vermelho', 'vermelho'],
+          timeline: { wellness: [4.3, 4.0, 3.5, 2.8, 2.5, 2.4], load: [540, 570, 590, 340, 220, 160], weight: [58.0, 58.2, 58.4, 58.7, 58.9, 59.0] },
+          teamNotes: 'Em transição fisioterápica sem impacto.'
+        },
+        {
+          id: 'ATL-04', name: 'Davi Lucca Almeida', nickname: 'Davi', shirt: 7, age: 15, category: 'Sub-15', position: 'Atacante',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Indicadores físicos, nutricionais e escolares dentro da meta.',
+          wellness: { fatigue: 5, sleep: 4, soreness: 4, stress: 4, humor: 5 },
+          training: { rpe: 7, minutes: 80, weeklyLoads: [500, 520, 540, 550, 530, 560] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 62.1, bodyFat: 9.8 },
+            { month: 'Out/2026', weight: 62.7, bodyFat: 9.6 },
+            { month: 'Nov/2026', weight: 63.2, bodyFat: 9.5 }
+          ],
+          education: { frequency: 94, averageGrade: 7.9, bimester: '4º Bimestre', notes: 'Regularidade escolar.' },
+          lgpd: { athleteConsent: true, guardianName: 'Fernanda Alves Almeida', guardianConsent: true, updatedAt: '05/03/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.4, 4.5, 4.3, 4.4, 4.5, 4.4], load: [490, 515, 535, 545, 530, 560], weight: [61.5, 61.9, 62.1, 62.5, 62.8, 63.2] },
+          teamNotes: 'Evolução consistente.'
+        },
+        {
+          id: 'ATL-05', name: 'Pedro Arthur Nascimento', nickname: 'Pedrinho', shirt: 6, age: 14, category: 'Sub-15', position: 'Lateral',
+          availability: 'Apto', status: 'amarelo', checkinDoneToday: false,
+          reason: 'Check-in diário pendente hoje e termo LGPD do responsável em revisão.',
+          wellness: { fatigue: 3, sleep: 4, soreness: 4, stress: 4, humor: 4 },
+          training: { rpe: 6, minutes: 75, weeklyLoads: [450, 470, 490, 460, 480, 450] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 57.5, bodyFat: 10.6 },
+            { month: 'Out/2026', weight: 58.0, bodyFat: 10.4 },
+            { month: 'Nov/2026', weight: 58.3, bodyFat: 10.3 }
+          ],
+          education: { frequency: 88, averageGrade: 7.3, bimester: '4º Bimestre', notes: 'Aguardando renovação do termo do responsável.' },
+          lgpd: { athleteConsent: true, guardianName: 'Rogério Silva Nascimento', guardianConsent: false, updatedAt: 'Pendente renovação' },
+          heatmap: ['verde', 'verde', 'verde', 'amarelo', 'verde', 'amarelo', 'amarelo'],
+          timeline: { wellness: [4.1, 4.0, 3.9, 3.8, 3.9, 3.8], load: [440, 460, 485, 460, 475, 450], weight: [57.0, 57.3, 57.5, 57.8, 58.0, 58.3] },
+          teamNotes: 'Solicitar assinatura digital ao responsável.'
+        },
+        {
+          id: 'ATL-06', name: 'Arthur Miguel Santana', nickname: 'Tutu', shirt: 8, age: 15, category: 'Sub-15', position: 'Volante',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Recuperação plena após microciclo de força.',
+          wellness: { fatigue: 4, sleep: 5, soreness: 4, stress: 4, humor: 5 },
+          training: { rpe: 7, minutes: 80, weeklyLoads: [520, 530, 550, 540, 560, 560] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 64.0, bodyFat: 10.5 },
+            { month: 'Out/2026', weight: 64.4, bodyFat: 10.2 },
+            { month: 'Nov/2026', weight: 64.9, bodyFat: 10.0 }
+          ],
+          education: { frequency: 91, averageGrade: 7.8, bimester: '4º Bimestre', notes: 'Sem ocorrências escolares.' },
+          lgpd: { athleteConsent: true, guardianName: 'Juliana Prado Santana', guardianConsent: true, updatedAt: '14/02/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.2, 4.3, 4.4, 4.3, 4.5, 4.4], load: [510, 525, 545, 540, 555, 560], weight: [63.5, 63.8, 64.0, 64.2, 64.5, 64.9] },
+          teamNotes: 'Excelente assiduidade.'
+        },
+
+        // SUB-17 (7)
+        {
+          id: 'ATL-07', name: 'Gabriel Henrique Souza', nickname: 'Biel', shirt: 9, age: 16, category: 'Sub-17', position: 'Atacante',
+          availability: 'Afastado', status: 'vermelho', checkinDoneToday: true,
+          reason: 'Entorse de tornozelo esquerdo — 11 dias afastado sob cuidado médico.',
+          wellness: { fatigue: 3, sleep: 3, soreness: 2, stress: 2, humor: 3 },
+          training: { rpe: 2, minutes: 30, weeklyLoads: [680, 710, 690, 180, 90, 60] },
+          injuries: [
+            { id: 'LES-102', type: 'Entorse ligamentar grau II', bodyPart: 'Tornozelo esquerdo', daysOut: 11, date: '21/11/2026', active: true }
+          ],
+          nutrition: [
+            { month: 'Set/2026', weight: 71.2, bodyFat: 10.1 },
+            { month: 'Out/2026', weight: 71.5, bodyFat: 9.9 },
+            { month: 'Nov/2026', weight: 71.9, bodyFat: 10.3 }
+          ],
+          education: { frequency: 89, averageGrade: 7.5, bimester: '4º Bimestre', notes: 'Frequência escolar regular.' },
+          lgpd: { athleteConsent: true, guardianName: 'Cláudio Roberto Souza', guardianConsent: true, updatedAt: '09/01/2026' },
+          heatmap: ['verde', 'vermelho', 'vermelho', 'vermelho', 'vermelho', 'vermelho', 'vermelho'],
+          timeline: { wellness: [4.5, 4.3, 3.0, 2.6, 2.5, 2.6], load: [670, 705, 690, 190, 95, 60], weight: [70.8, 71.0, 71.2, 71.4, 71.6, 71.9] },
+          teamNotes: 'Fisioterapia e propriocepção.'
+        },
+        {
+          id: 'ATL-08', name: 'Cauã Vinicius Oliveira', nickname: 'Cauã', shirt: 5, age: 17, category: 'Sub-17', position: 'Volante',
+          availability: 'Apto', status: 'amarelo', checkinDoneToday: true,
+          reason: 'Carga semanal elevada (810 UA) e sono curto (nota 2/5).',
+          wellness: { fatigue: 3, sleep: 2, soreness: 3, stress: 3, humor: 4 },
+          training: { rpe: 9, minutes: 90, weeklyLoads: [640, 680, 720, 760, 790, 810] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 72.8, bodyFat: 9.7 },
+            { month: 'Out/2026', weight: 73.1, bodyFat: 9.5 },
+            { month: 'Nov/2026', weight: 73.0, bodyFat: 9.4 }
+          ],
+          education: { frequency: 84, averageGrade: 7.1, bimester: '4º Bimestre', notes: 'Atenção à rotina de sono.' },
+          lgpd: { athleteConsent: true, guardianName: 'Sandra Regina Oliveira', guardianConsent: true, updatedAt: '22/01/2026' },
+          heatmap: ['verde', 'verde', 'amarelo', 'verde', 'amarelo', 'amarelo', 'amarelo'],
+          timeline: { wellness: [4.2, 4.0, 3.8, 3.4, 3.1, 3.0], load: [630, 670, 710, 750, 785, 810], weight: [72.4, 72.6, 72.8, 73.0, 73.1, 73.0] },
+          teamNotes: 'Dosar intensidade no treino seguinte.'
+        },
+        {
+          id: 'ATL-09', name: 'João Pedro Martins', nickname: 'JP', shirt: 2, age: 16, category: 'Sub-17', position: 'Lateral',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Ótimo equilíbrio entre carga de treino e recuperação.',
+          wellness: { fatigue: 4, sleep: 5, soreness: 4, stress: 4, humor: 5 },
+          training: { rpe: 7, minutes: 85, weeklyLoads: [580, 600, 610, 590, 605, 595] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 67.4, bodyFat: 9.4 },
+            { month: 'Out/2026', weight: 67.8, bodyFat: 9.2 },
+            { month: 'Nov/2026', weight: 68.1, bodyFat: 9.1 }
+          ],
+          education: { frequency: 95, averageGrade: 8.6, bimester: '4º Bimestre', notes: 'Destaque acadêmico.' },
+          lgpd: { athleteConsent: true, guardianName: 'Renato Luiz Martins', guardianConsent: true, updatedAt: '03/02/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.4, 4.5, 4.4, 4.5, 4.4, 4.4], load: [570, 595, 605, 590, 600, 595], weight: [66.9, 67.2, 67.4, 67.6, 67.9, 68.1] },
+          teamNotes: 'Liberado.'
+        },
+        {
+          id: 'ATL-10', name: 'Gustavo Henrique Lima', nickname: 'Guga', shirt: 3, age: 17, category: 'Sub-17', position: 'Zagueiro',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Sem restrições clínicas ou nutricionais.',
+          wellness: { fatigue: 4, sleep: 4, soreness: 4, stress: 5, humor: 4 },
+          training: { rpe: 7, minutes: 85, weeklyLoads: [600, 620, 615, 630, 610, 595] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 76.5, bodyFat: 10.4 },
+            { month: 'Out/2026', weight: 76.9, bodyFat: 10.1 },
+            { month: 'Nov/2026', weight: 77.2, bodyFat: 9.9 }
+          ],
+          education: { frequency: 87, averageGrade: 7.4, bimester: '4º Bimestre', notes: 'Frequência regular.' },
+          lgpd: { athleteConsent: true, guardianName: 'Simone Aparecida Lima', guardianConsent: true, updatedAt: '19/01/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.1, 4.2, 4.2, 4.3, 4.2, 4.2], load: [590, 615, 610, 625, 610, 595], weight: [76.0, 76.2, 76.5, 76.7, 77.0, 77.2] },
+          teamNotes: 'Sem restrições.'
+        },
+        {
+          id: 'ATL-11', name: 'Rafael Barbosa Mendes', nickname: 'Rafinha', shirt: 11, age: 16, category: 'Sub-17', position: 'Atacante',
+          availability: 'Apto', status: 'amarelo', checkinDoneToday: false,
+          reason: 'Check-in diário pendente hoje e média escolar em recuperação (5,8).',
+          wellness: { fatigue: 4, sleep: 3, soreness: 4, stress: 3, humor: 4 },
+          training: { rpe: 7, minutes: 80, weeklyLoads: [560, 590, 600, 580, 570, 560] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 65.2, bodyFat: 9.6 },
+            { month: 'Out/2026', weight: 65.5, bodyFat: 9.5 },
+            { month: 'Nov/2026', weight: 65.8, bodyFat: 9.4 }
+          ],
+          education: { frequency: 81, averageGrade: 5.8, bimester: '4º Bimestre', notes: 'Acompanhamento pedagógico ativado.' },
+          lgpd: { athleteConsent: true, guardianName: 'Andréia Barbosa Mendes', guardianConsent: true, updatedAt: '11/02/2026' },
+          heatmap: ['verde', 'amarelo', 'verde', 'amarelo', 'amarelo', 'verde', 'amarelo'],
+          timeline: { wellness: [4.0, 3.9, 3.8, 3.7, 3.7, 3.6], load: [550, 580, 595, 575, 570, 560], weight: [64.8, 65.0, 65.2, 65.4, 65.6, 65.8] },
+          teamNotes: 'Acompanhamento escolar.'
+        },
+        {
+          id: 'ATL-12', name: 'Vitor Hugo Carvalho', nickname: 'Vitão', shirt: 12, age: 17, category: 'Sub-17', position: 'Goleiro',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Todos os indicadores físicos e escolares dentro do ideal.',
+          wellness: { fatigue: 5, sleep: 5, soreness: 4, stress: 4, humor: 5 },
+          training: { rpe: 6, minutes: 80, weeklyLoads: [480, 500, 490, 510, 495, 480] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 78.0, bodyFat: 11.2 },
+            { month: 'Out/2026', weight: 78.3, bodyFat: 10.9 },
+            { month: 'Nov/2026', weight: 78.5, bodyFat: 10.7 }
+          ],
+          education: { frequency: 93, averageGrade: 8.0, bimester: '4º Bimestre', notes: 'Bom desempenho escolar.' },
+          lgpd: { athleteConsent: true, guardianName: 'Fernando César Carvalho', guardianConsent: true, updatedAt: '28/01/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.5, 4.6, 4.5, 4.6, 4.6, 4.6], load: [475, 495, 490, 505, 495, 480], weight: [77.5, 77.8, 78.0, 78.2, 78.4, 78.5] },
+          teamNotes: 'Estável.'
+        },
+        {
+          id: 'ATL-13', name: 'Nicolas Ryan Teixeira', nickname: 'Nico', shirt: 10, age: 16, category: 'Sub-17', position: 'Meia',
+          availability: 'Limitado', status: 'amarelo', checkinDoneToday: true,
+          reason: 'Desconforto leve em adutor direito — carga controlada.',
+          wellness: { fatigue: 3, sleep: 4, soreness: 3, stress: 3, humor: 4 },
+          training: { rpe: 5, minutes: 55, weeklyLoads: [610, 620, 590, 420, 310, 275] },
+          injuries: [
+            { id: 'LES-103', type: 'Sobrecarga leve em adutor', bodyPart: 'Virilha / Adutor direito', daysOut: 3, date: '29/11/2026', active: true }
+          ],
+          nutrition: [
+            { month: 'Set/2026', weight: 63.8, bodyFat: 9.5 },
+            { month: 'Out/2026', weight: 64.1, bodyFat: 9.4 },
+            { month: 'Nov/2026', weight: 64.2, bodyFat: 9.3 }
+          ],
+          education: { frequency: 90, averageGrade: 7.7, bimester: '4º Bimestre', notes: 'Sem pendências.' },
+          lgpd: { athleteConsent: true, guardianName: 'Elaine Cristina Teixeira', guardianConsent: true, updatedAt: '15/02/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'amarelo', 'amarelo', 'amarelo', 'amarelo'],
+          timeline: { wellness: [4.2, 4.1, 4.0, 3.6, 3.4, 3.4], load: [600, 615, 590, 430, 320, 275], weight: [63.5, 63.7, 63.8, 64.0, 64.1, 64.2] },
+          teamNotes: 'Controle de mudança de direção.'
+        },
+
+        // SUB-20 (7)
+        {
+          id: 'ATL-14', name: 'Matheus Henrique Ribeiro', nickname: 'Ribeiro', shirt: 8, age: 18, category: 'Sub-20', position: 'Volante',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Alta prontidão física e mental.',
+          wellness: { fatigue: 4, sleep: 5, soreness: 4, stress: 4, humor: 5 },
+          training: { rpe: 8, minutes: 85, weeklyLoads: [660, 690, 710, 680, 700, 680] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 74.5, bodyFat: 9.2 },
+            { month: 'Out/2026', weight: 74.8, bodyFat: 9.0 },
+            { month: 'Nov/2026', weight: 75.0, bodyFat: 8.9 }
+          ],
+          education: { frequency: 92, averageGrade: 8.0, bimester: 'Ensino Médio Concluído', notes: 'Ensino médio concluído.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '04/01/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.3, 4.4, 4.4, 4.5, 4.4, 4.4], load: [650, 685, 705, 680, 695, 680], weight: [74.0, 74.3, 74.5, 74.7, 74.9, 75.0] },
+          teamNotes: 'Pronto.'
+        },
+        {
+          id: 'ATL-15', name: 'Breno Augusto Dias', nickname: 'Breno', shirt: 9, age: 19, category: 'Sub-20', position: 'Atacante',
+          availability: 'Apto', status: 'amarelo', checkinDoneToday: true,
+          reason: 'Fadiga acumulada (nota 2/5) após sequência de jogos.',
+          wellness: { fatigue: 2, sleep: 3, soreness: 3, stress: 3, humor: 4 },
+          training: { rpe: 8, minutes: 90, weeklyLoads: [700, 740, 780, 760, 750, 720] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 76.2, bodyFat: 9.6 },
+            { month: 'Out/2026', weight: 76.0, bodyFat: 9.4 },
+            { month: 'Nov/2026', weight: 75.8, bodyFat: 9.3 }
+          ],
+          education: { frequency: 100, averageGrade: 8.2, bimester: 'Ensino Médio Concluído', notes: 'Concluído.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '08/01/2026' },
+          heatmap: ['verde', 'verde', 'amarelo', 'amarelo', 'verde', 'amarelo', 'amarelo'],
+          timeline: { wellness: [4.2, 4.0, 3.7, 3.4, 3.2, 3.0], load: [690, 730, 770, 755, 745, 720], weight: [76.5, 76.3, 76.2, 76.1, 75.9, 75.8] },
+          teamNotes: 'Priorizar recuperação.'
+        },
+        {
+          id: 'ATL-16', name: 'Kaio César Moreira', nickname: 'Kaio', shirt: 6, age: 17, category: 'Sub-20', position: 'Lateral',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Menor de idade no Sub-20 com boa adaptação física e escolar.',
+          wellness: { fatigue: 4, sleep: 4, soreness: 5, stress: 4, humor: 5 },
+          training: { rpe: 7, minutes: 85, weeklyLoads: [610, 630, 640, 620, 635, 595] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 68.5, bodyFat: 9.1 },
+            { month: 'Out/2026', weight: 69.0, bodyFat: 8.9 },
+            { month: 'Nov/2026', weight: 69.3, bodyFat: 8.8 }
+          ],
+          education: { frequency: 91, averageGrade: 7.9, bimester: '4º Bimestre', notes: 'Frequência regular no Ensino Médio.' },
+          lgpd: { athleteConsent: true, guardianName: 'Sérgio Luis Moreira', guardianConsent: true, updatedAt: '02/02/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.3, 4.3, 4.4, 4.4, 4.5, 4.4], load: [600, 625, 635, 620, 630, 595], weight: [68.0, 68.3, 68.5, 68.8, 69.1, 69.3] },
+          teamNotes: 'Boa evolução.'
+        },
+        {
+          id: 'ATL-17', name: 'Igor Gabriel Barros', nickname: 'Igor', shirt: 4, age: 19, category: 'Sub-20', position: 'Zagueiro',
+          availability: 'Afastado', status: 'vermelho', checkinDoneToday: true,
+          reason: 'Lesão muscular grau II no reto femoral esquerdo — 16 dias afastado.',
+          wellness: { fatigue: 3, sleep: 3, soreness: 2, stress: 2, humor: 3 },
+          training: { rpe: 2, minutes: 25, weeklyLoads: [690, 700, 120, 80, 60, 50] },
+          injuries: [
+            { id: 'LES-104', type: 'Estiramento muscular grau II', bodyPart: 'Coxa anterior esquerda', daysOut: 16, date: '16/11/2026', active: true }
+          ],
+          nutrition: [
+            { month: 'Set/2026', weight: 79.4, bodyFat: 10.2 },
+            { month: 'Out/2026', weight: 79.8, bodyFat: 10.0 },
+            { month: 'Nov/2026', weight: 80.3, bodyFat: 10.5 }
+          ],
+          education: { frequency: 100, averageGrade: 7.8, bimester: 'Ensino Médio Concluído', notes: 'Concluído.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '12/01/2026' },
+          heatmap: ['vermelho', 'vermelho', 'vermelho', 'vermelho', 'vermelho', 'vermelho', 'vermelho'],
+          timeline: { wellness: [4.4, 4.2, 2.5, 2.5, 2.6, 2.6], load: [680, 695, 130, 85, 60, 50], weight: [79.0, 79.2, 79.4, 79.7, 80.0, 80.3] },
+          teamNotes: 'Em reabilitação.'
+        },
+        {
+          id: 'ATL-18', name: 'Thiago Henrique Cardoso', nickname: 'Thiaguinho', shirt: 10, age: 18, category: 'Sub-20', position: 'Meia',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Excelente controle de carga e bem-estar.',
+          wellness: { fatigue: 5, sleep: 4, soreness: 4, stress: 4, humor: 5 },
+          training: { rpe: 7, minutes: 85, weeklyLoads: [630, 650, 640, 660, 620, 595] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 69.8, bodyFat: 9.0 },
+            { month: 'Out/2026', weight: 70.1, bodyFat: 8.8 },
+            { month: 'Nov/2026', weight: 70.3, bodyFat: 8.7 }
+          ],
+          education: { frequency: 100, averageGrade: 8.5, bimester: 'Ensino Médio Concluído', notes: 'Concluído.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '07/01/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.3, 4.4, 4.5, 4.4, 4.4, 4.4], load: [620, 645, 635, 655, 620, 595], weight: [69.4, 69.6, 69.8, 70.0, 70.2, 70.3] },
+          teamNotes: 'Sem restrições.'
+        },
+        {
+          id: 'ATL-19', name: 'Samuel Victor Pereira', nickname: 'Samuel', shirt: 1, age: 19, category: 'Sub-20', position: 'Goleiro',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Indicadores físicos e nutricionais estáveis.',
+          wellness: { fatigue: 4, sleep: 4, soreness: 5, stress: 5, humor: 4 },
+          training: { rpe: 6, minutes: 80, weeklyLoads: [510, 520, 500, 530, 515, 480] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 82.0, bodyFat: 10.6 },
+            { month: 'Out/2026', weight: 82.2, bodyFat: 10.4 },
+            { month: 'Nov/2026', weight: 82.1, bodyFat: 10.2 }
+          ],
+          education: { frequency: 100, averageGrade: 7.9, bimester: 'Ensino Médio Concluído', notes: 'Concluído.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '10/01/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.4, 4.4, 4.3, 4.4, 4.5, 4.4], load: [500, 515, 500, 525, 510, 480], weight: [81.8, 81.9, 82.0, 82.1, 82.2, 82.1] },
+          teamNotes: 'Apto.'
+        },
+        {
+          id: 'ATL-20', name: 'Luan Carlos Nascimento', nickname: 'Luan', shirt: 7, age: 18, category: 'Sub-20', position: 'Atacante',
+          availability: 'Apto', status: 'amarelo', checkinDoneToday: false,
+          reason: 'Check-in diário pendente hoje e sono irregular recente.',
+          wellness: { fatigue: 3, sleep: 3, soreness: 4, stress: 3, humor: 4 },
+          training: { rpe: 7, minutes: 80, weeklyLoads: [620, 640, 650, 610, 590, 560] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 70.5, bodyFat: 9.3 },
+            { month: 'Out/2026', weight: 70.7, bodyFat: 9.2 },
+            { month: 'Nov/2026', weight: 70.9, bodyFat: 9.1 }
+          ],
+          education: { frequency: 100, averageGrade: 7.4, bimester: 'Ensino Médio Concluído', notes: 'Concluído.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '16/01/2026' },
+          heatmap: ['verde', 'amarelo', 'verde', 'verde', 'amarelo', 'amarelo', 'amarelo'],
+          timeline: { wellness: [3.9, 3.8, 3.7, 3.6, 3.5, 3.4], load: [610, 635, 645, 610, 590, 560], weight: [70.2, 70.3, 70.5, 70.6, 70.8, 70.9] },
+          teamNotes: 'Cobrar preenchimento do check-in.'
+        },
+
+        // PROFISSIONAL (6)
+        {
+          id: 'ATL-21', name: 'Carlos Eduardo Vasconcelos', nickname: 'Cadu', shirt: 1, age: 27, category: 'Profissional', position: 'Goleiro',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Excelente estabilidade física, clínica e nutricional.',
+          wellness: { fatigue: 5, sleep: 4, soreness: 4, stress: 5, humor: 5 },
+          training: { rpe: 6, minutes: 85, weeklyLoads: [540, 560, 550, 530, 520, 510] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 86.4, bodyFat: 10.1 },
+            { month: 'Out/2026', weight: 86.1, bodyFat: 9.9 },
+            { month: 'Nov/2026', weight: 86.0, bodyFat: 9.8 }
+          ],
+          education: { frequency: 100, averageGrade: 0, bimester: 'Atleta Profissional', notes: 'Não aplicável.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '02/01/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.5, 4.6, 4.5, 4.6, 4.6, 4.6], load: [535, 555, 545, 530, 520, 510], weight: [86.8, 86.6, 86.4, 86.2, 86.1, 86.0] },
+          teamNotes: 'Apto.'
+        },
+        {
+          id: 'ATL-22', name: 'Rodrigo Tavares Monteiro', nickname: 'Tavares', shirt: 3, age: 29, category: 'Profissional', position: 'Zagueiro',
+          availability: 'Limitado', status: 'amarelo', checkinDoneToday: true,
+          reason: 'Controle de carga pós-jogo e dor muscular moderada em panturrilha.',
+          wellness: { fatigue: 3, sleep: 4, soreness: 3, stress: 4, humor: 4 },
+          training: { rpe: 5, minutes: 50, weeklyLoads: [720, 750, 740, 680, 420, 250] },
+          injuries: [
+            { id: 'LES-105', type: 'Fadiga / mialgia em sóleo', bodyPart: 'Panturrilha direita', daysOut: 2, date: '30/11/2026', active: true }
+          ],
+          nutrition: [
+            { month: 'Set/2026', weight: 83.5, bodyFat: 9.8 },
+            { month: 'Out/2026', weight: 83.2, bodyFat: 9.6 },
+            { month: 'Nov/2026', weight: 83.1, bodyFat: 9.5 }
+          ],
+          education: { frequency: 100, averageGrade: 0, bimester: 'Atleta Profissional', notes: 'Não aplicável.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '02/01/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'amarelo', 'amarelo', 'amarelo', 'amarelo'],
+          timeline: { wellness: [4.2, 4.1, 4.0, 3.8, 3.6, 3.6], load: [710, 745, 735, 670, 410, 250], weight: [83.8, 83.6, 83.5, 83.4, 83.2, 83.1] },
+          teamNotes: 'Carga reduzida.'
+        },
+        {
+          id: 'ATL-23', name: 'Bruno César Magalhães', nickname: 'Magalhães', shirt: 5, age: 25, category: 'Profissional', position: 'Volante',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Alta capacidade de recuperação.',
+          wellness: { fatigue: 4, sleep: 4, soreness: 4, stress: 5, humor: 5 },
+          training: { rpe: 8, minutes: 90, weeklyLoads: [710, 730, 740, 720, 735, 720] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 77.8, bodyFat: 8.9 },
+            { month: 'Out/2026', weight: 77.6, bodyFat: 8.7 },
+            { month: 'Nov/2026', weight: 77.5, bodyFat: 8.6 }
+          ],
+          education: { frequency: 100, averageGrade: 0, bimester: 'Atleta Profissional', notes: 'Não aplicável.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '02/01/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.4, 4.4, 4.3, 4.5, 4.4, 4.4], load: [700, 725, 735, 715, 730, 720], weight: [78.1, 77.9, 77.8, 77.7, 77.6, 77.5] },
+          teamNotes: '100% disponível.'
+        },
+        {
+          id: 'ATL-24', name: 'Felipe Augusto Nogueira', nickname: 'Nogueira', shirt: 10, age: 26, category: 'Profissional', position: 'Meia',
+          availability: 'Afastado', status: 'vermelho', checkinDoneToday: true,
+          reason: 'Tendinopatia patelar em joelho direito — em reabilitação.',
+          wellness: { fatigue: 3, sleep: 3, soreness: 2, stress: 2, humor: 3 },
+          training: { rpe: 3, minutes: 35, weeklyLoads: [740, 720, 210, 140, 120, 105] },
+          injuries: [
+            { id: 'LES-106', type: 'Tendinopatia patelar aguda', bodyPart: 'Joelho direito', daysOut: 14, date: '18/11/2026', active: true }
+          ],
+          nutrition: [
+            { month: 'Set/2026', weight: 73.2, bodyFat: 9.1 },
+            { month: 'Out/2026', weight: 73.5, bodyFat: 9.2 },
+            { month: 'Nov/2026', weight: 73.9, bodyFat: 9.5 }
+          ],
+          education: { frequency: 100, averageGrade: 0, bimester: 'Atleta Profissional', notes: 'Não aplicável.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '02/01/2026' },
+          heatmap: ['verde', 'vermelho', 'vermelho', 'vermelho', 'vermelho', 'vermelho', 'vermelho'],
+          timeline: { wellness: [4.3, 3.8, 2.7, 2.6, 2.6, 2.6], load: [730, 715, 220, 145, 120, 105], weight: [73.0, 73.1, 73.2, 73.4, 73.6, 73.9] },
+          teamNotes: 'Reabilitação diária.'
+        },
+        {
+          id: 'ATL-25', name: 'Diego Armando Rezende', nickname: 'Rezende', shirt: 11, age: 24, category: 'Profissional', position: 'Atacante',
+          availability: 'Apto', status: 'verde', checkinDoneToday: true,
+          reason: 'Excelente resposta física e composição corporal no alvo.',
+          wellness: { fatigue: 5, sleep: 5, soreness: 4, stress: 4, humor: 5 },
+          training: { rpe: 8, minutes: 85, weeklyLoads: [690, 710, 725, 700, 715, 680] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 74.0, bodyFat: 8.5 },
+            { month: 'Out/2026', weight: 73.8, bodyFat: 8.3 },
+            { month: 'Nov/2026', weight: 73.7, bodyFat: 8.2 }
+          ],
+          education: { frequency: 100, averageGrade: 0, bimester: 'Atleta Profissional', notes: 'Não aplicável.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '02/01/2026' },
+          heatmap: ['verde', 'verde', 'verde', 'verde', 'verde', 'verde', 'verde'],
+          timeline: { wellness: [4.5, 4.6, 4.5, 4.6, 4.6, 4.6], load: [680, 705, 720, 700, 710, 680], weight: [74.3, 74.1, 74.0, 73.9, 73.8, 73.7] },
+          teamNotes: 'Apto.'
+        },
+        {
+          id: 'ATL-26', name: 'Marcelo Henrique Teixeira', nickname: 'Marcelo', shirt: 2, age: 28, category: 'Profissional', position: 'Lateral',
+          availability: 'Apto', status: 'amarelo', checkinDoneToday: true,
+          reason: 'Percentual de gordura 0,8% acima da meta e sono nota 3/5.',
+          wellness: { fatigue: 4, sleep: 3, soreness: 4, stress: 3, humor: 4 },
+          training: { rpe: 7, minutes: 85, weeklyLoads: [650, 670, 680, 660, 640, 595] },
+          injuries: [],
+          nutrition: [
+            { month: 'Set/2026', weight: 75.4, bodyFat: 10.3 },
+            { month: 'Out/2026', weight: 75.9, bodyFat: 10.6 },
+            { month: 'Nov/2026', weight: 76.2, bodyFat: 10.8 }
+          ],
+          education: { frequency: 100, averageGrade: 0, bimester: 'Atleta Profissional', notes: 'Não aplicável.' },
+          lgpd: { athleteConsent: true, guardianName: 'Não aplicável (Maior de 18)', guardianConsent: true, updatedAt: '02/01/2026' },
+          heatmap: ['verde', 'verde', 'amarelo', 'verde', 'amarelo', 'amarelo', 'amarelo'],
+          timeline: { wellness: [4.1, 4.0, 3.8, 3.7, 3.6, 3.6], load: [640, 665, 675, 655, 640, 595], weight: [75.0, 75.2, 75.4, 75.7, 76.0, 76.2] },
+          teamNotes: 'Acompanhamento nutricional.'
+        }
+      ];
+
+      return rawRoster.map(a => ({
+        ...a,
+        photo: DEFAULT_PLAYER_PHOTO,
+        daysLabels,
+        weeksLabels,
+        dailyHistory: [
+          { date: '01/12/2026', wellnessAvg: calcWellnessAvg(a.wellness), rpe: a.training.rpe, minutes: a.training.minutes, load: a.training.rpe * a.training.minutes, status: a.status },
+          { date: '30/11/2026', wellnessAvg: Number((calcWellnessAvg(a.wellness) + 0.1).toFixed(1)), rpe: Math.max(2, a.training.rpe - 1), minutes: 80, load: Math.max(2, a.training.rpe - 1) * 80, status: a.heatmap[5] },
+          { date: '29/11/2026', wellnessAvg: Number((calcWellnessAvg(a.wellness) - 0.1).toFixed(1)), rpe: a.training.rpe, minutes: 75, load: a.training.rpe * 75, status: a.heatmap[4] }
+        ],
+        auditLog: [
+          { timestamp: '01/12/2026 08:15', role: 'Atleta (App Mobile)', action: a.checkinDoneToday ? 'Check-in diário registrado' : 'Check-in diário pendente' },
+          { timestamp: '28/11/2026 14:30', role: 'Nutricionista', action: `Medição mensal (${a.nutrition[a.nutrition.length - 1].weight} kg / ${a.nutrition[a.nutrition.length - 1].bodyFat}%)` },
+          { timestamp: a.lgpd.updatedAt, role: 'LGPD / Cadastro', action: a.age < 18 ? `Responsável (${a.lgpd.guardianName}): ${a.lgpd.guardianConsent ? 'Autorizado' : 'Pendente'}` : 'Termo assinado pelo atleta' }
+        ]
+      }));
     }
 
-    function logoutDashboard() {
-      document.getElementById("dashboard-view").classList.add("hidden-view");
-      document.getElementById("login-view").classList.remove("hidden-view");
-      window.scrollTo(0, 0);
+    // =========================================================================
+    // 3. ESTADO GLOBAL
+    // =========================================================================
+    let state = {
+      athletes: [],
+      currentView: 'overview',
+      previousView: 'overview',
+      selectedAthleteId: null,
+      selectedAthleteTab: 'geral',
+      categoryFilter: 'Todas',
+      statusFilter: 'Todos',
+      availabilityFilter: 'Todos',
+      searchQuery: '',
+      activeRole: 'Coordenador Geral',
+      checkinSelectedAthleteId: 'ATL-05',
+      charts: {}
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length === 26) {
+            state.athletes = parsed.map(item => ({ ...item, photo: DEFAULT_PLAYER_PHOTO }));
+            return;
+          }
+        }
+      } catch (e) {
+        console.warn('Falha ao ler localStorage.', e);
+      }
+      state.athletes = buildInitialAthletes();
+      saveState();
     }
 
-    function switchTab(tabName) {
-      document.querySelectorAll(".tab-panel").forEach(panel => {
-        panel.classList.add("hidden-view");
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.athletes));
+      } catch (e) {
+        console.warn('Falha ao salvar no localStorage.', e);
+      }
+    }
+
+    function resetDefaultData() {
+      state.athletes = buildInitialAthletes();
+      saveState();
+      showToast('Base padrão de 26 atletas restaurada.');
+      renderApp();
+    }
+
+    // =========================================================================
+    // 4. HELPERS DE CÁLCULO, SEMÁFORO E LGPD
+    // =========================================================================
+    function calcWellnessAvg(w) {
+      const sum = Number(w.fatigue) + Number(w.sleep) + Number(w.soreness) + Number(w.stress) + Number(w.humor);
+      return Number((sum / 5).toFixed(1));
+    }
+
+    function calcDailyLoad(t) {
+      return Number(t.rpe) * Number(t.minutes);
+    }
+
+    function evaluateAthleteStatus(athlete) {
+      const avg = calcWellnessAvg(athlete.wellness);
+      const load = calcDailyLoad(athlete.training);
+      const activeInjuries = athlete.injuries.filter(i => i.active);
+      const isMinor = athlete.age < 18;
+
+      if (athlete.availability === 'Afastado' || activeInjuries.some(i => i.daysOut >= 5)) {
+        return 'vermelho';
+      }
+      if (athlete.availability === 'Limitado' || avg < 3.5 || Number(athlete.wellness.sleep) <= 2 || Number(athlete.wellness.fatigue) <= 2 || load >= 780 || !athlete.checkinDoneToday) {
+        return 'amarelo';
+      }
+      if (isMinor && (!athlete.lgpd.guardianConsent || athlete.education.frequency < 75 || athlete.education.averageGrade < 6.0)) {
+        return 'amarelo';
+      }
+      return 'verde';
+    }
+
+    function getFilteredAthletes() {
+      return state.athletes.filter(a => {
+        const matchCat = state.categoryFilter === 'Todas' || a.category === state.categoryFilter;
+        const matchStatus = state.statusFilter === 'Todos' || a.status === state.statusFilter;
+        const matchAvail = state.availabilityFilter === 'Todos' || a.availability === state.availabilityFilter;
+        const q = state.searchQuery.trim().toLowerCase();
+        const matchQuery = !q ||
+          a.name.toLowerCase().includes(q) ||
+          a.nickname.toLowerCase().includes(q) ||
+          a.position.toLowerCase().includes(q) ||
+          a.category.toLowerCase().includes(q) ||
+          String(a.shirt).includes(q);
+        return matchCat && matchStatus && matchAvail && matchQuery;
       });
-      const activePanel = document.getElementById("tab-" + tabName);
-      if (activePanel) {
-        activePanel.classList.remove("hidden-view");
-      }
+    }
 
-      document.querySelectorAll(".tab-btn").forEach(btn => {
-        if (btn.dataset.tab === tabName) {
-          btn.className = "tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 flex items-center gap-1.5 whitespace-nowrap cursor-pointer";
+    function getStatusBadgeHTML(status, size = 'sm') {
+      const pad = size === 'lg' ? 'px-3 py-1.5 text-sm' : 'px-2.5 py-1 text-xs';
+      if (status === 'verde') {
+        return `<span class="inline-flex items-center gap-1.5 ${pad} rounded-full font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
+          <i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span>Verde</span>
+        </span>`;
+      }
+      if (status === 'amarelo') {
+        return `<span class="inline-flex items-center gap-1.5 ${pad} rounded-full font-bold bg-amber-50 text-amber-800 border border-amber-200">
+          <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span>Amarelo</span>
+        </span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 ${pad} rounded-full font-bold bg-rose-50 text-rose-800 border border-rose-200">
+        <i data-lucide="alert-octagon" class="w-3.5 h-3.5 text-rose-600"></i>
+        <span>Vermelho</span>
+      </span>`;
+    }
+
+    function getAvailabilityBadgeHTML(avail) {
+      if (avail === 'Apto') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-sky-50 text-sky-900 border border-sky-200">
+          <i data-lucide="user-check" class="w-3.5 h-3.5 text-sky-600"></i>
+          <span>Apto</span>
+        </span>`;
+      }
+      if (avail === 'Limitado') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 text-amber-900 border border-amber-200">
+          <i data-lucide="user-cog" class="w-3.5 h-3.5 text-amber-600"></i>
+          <span>Limitado</span>
+        </span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-900 border border-rose-200">
+        <i data-lucide="user-x" class="w-3.5 h-3.5 text-rose-600"></i>
+        <span>Afastado</span>
+      </span>`;
+    }
+
+    function canViewDomain(domain) {
+      const role = state.activeRole;
+      if (role === 'Coordenador Geral') return true;
+      if (domain === 'medical') return ['Médico / Fisio', 'Preparador Físico'].includes(role);
+      if (domain === 'nutrition') return ['Nutricionista', 'Médico / Fisio'].includes(role);
+      if (domain === 'education') return ['Pedagogo / Base'].includes(role);
+      return true;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toastNotification');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('hidden');
+      lucide.createIcons();
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    // =========================================================================
+    // 5. NAVEGAÇÃO & CONTROLES GLOBAIS
+    // =========================================================================
+    function navigateTo(view) {
+      if (view !== 'athlete_detail') state.previousView = view;
+      state.currentView = view;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderApp();
+    }
+
+    function openAthleteProfile(athleteId, initialTab = 'geral') {
+      if (state.currentView !== 'athlete_detail') state.previousView = state.currentView;
+      state.selectedAthleteId = athleteId;
+      state.selectedAthleteTab = initialTab;
+      state.currentView = 'athlete_detail';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderApp();
+    }
+
+    function goBackFromProfile() {
+      state.currentView = state.previousView || 'overview';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderApp();
+    }
+
+    function setAthleteTab(tab) {
+      state.selectedAthleteTab = tab;
+      renderApp();
+    }
+
+    function setCategoryFilter(cat) {
+      state.categoryFilter = cat;
+      document.getElementById('globalCategoryFilter').value = cat;
+      renderApp();
+      if (!document.getElementById('displayModeOverlay').classList.contains('hidden')) {
+        renderDisplayMode();
+      }
+    }
+
+    function setStatusFilter(st) {
+      state.statusFilter = st;
+      renderApp();
+    }
+
+    function setAvailabilityFilter(av) {
+      state.availabilityFilter = av;
+      renderApp();
+    }
+
+    function setSearchQuery(q) {
+      state.searchQuery = q;
+      const g = document.getElementById('globalSearchInput');
+      const m = document.getElementById('mobileSearchInput');
+      if (g && g.value !== q) g.value = q;
+      if (m && m.value !== q) m.value = q;
+      renderApp();
+    }
+
+    function clearAllFilters() {
+      state.categoryFilter = 'Todas';
+      state.statusFilter = 'Todos';
+      state.availabilityFilter = 'Todos';
+      state.searchQuery = '';
+      document.getElementById('globalCategoryFilter').value = 'Todas';
+      if (document.getElementById('globalSearchInput')) document.getElementById('globalSearchInput').value = '';
+      if (document.getElementById('mobileSearchInput')) document.getElementById('mobileSearchInput').value = '';
+      renderApp();
+    }
+
+    function setActiveRole(role) {
+      state.activeRole = role;
+      const d = document.getElementById('activeRoleSelect');
+      const m = document.getElementById('mobileRoleSelect');
+      if (d) d.value = role;
+      if (m) m.value = role;
+      showToast(`Perfil ativo: ${role}`);
+      renderApp();
+    }
+
+    function toggleMobileMoreDrawer(open) {
+      const drawer = document.getElementById('mobileMoreDrawer');
+      if (open) {
+        drawer.classList.remove('hidden');
+        lucide.createIcons();
+      } else {
+        drawer.classList.add('hidden');
+      }
+    }
+
+    function toggleDisplayMode(open) {
+      const overlay = document.getElementById('displayModeOverlay');
+      if (open) {
+        overlay.classList.remove('hidden');
+        renderDisplayMode();
+      } else {
+        overlay.classList.add('hidden');
+      }
+    }
+
+    function renderDisplayMode() {
+      const list = state.categoryFilter === 'Todas'
+        ? state.athletes
+        : state.athletes.filter(a => a.category === state.categoryFilter);
+
+      const greens = list.filter(a => a.status === 'verde');
+      const yellows = list.filter(a => a.status === 'amarelo');
+      const reds = list.filter(a => a.status === 'vermelho');
+
+      document.getElementById('displayCategoryBadge').textContent = state.categoryFilter === 'Todas' ? 'Todo o Elenco (26)' : state.categoryFilter;
+      document.getElementById('displayGreenCount').textContent = greens.length;
+      document.getElementById('displayYellowCount').textContent = yellows.length;
+      document.getElementById('displayRedCount').textContent = reds.length;
+
+      const now = new Date();
+      document.getElementById('displayClock').textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+      const priorities = [...reds, ...yellows];
+      document.getElementById('displayPrioritySubtitle').textContent = `${priorities.length} atletas requerem atenção hoje`;
+
+      const container = document.getElementById('displayPriorityList');
+      if (priorities.length === 0) {
+        container.innerHTML = `<div class="col-span-full p-6 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-emerald-200 text-center font-semibold">
+          Nenhum atleta em alerta nesta categoria. Todos aptos!
+        </div>`;
+      } else {
+        container.innerHTML = priorities.map(a => {
+          const border = a.status === 'vermelho' ? 'border-rose-500/60 bg-rose-950/40' : 'border-amber-500/60 bg-amber-950/30';
+          const badge = a.status === 'vermelho'
+            ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-rose-500 text-white">Vermelho</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-400 text-slate-950">Amarelo</span>';
+          return `
+            <button onclick="toggleDisplayMode(false); openAthleteProfile('${a.id}');"
+              class="text-left p-4 rounded-xl border ${border} hover:brightness-110 transition flex items-start gap-3">
+              <img src="${a.photo}" onerror="handlePhotoError(this)" alt="${a.name}"
+                class="w-12 h-12 rounded-xl object-cover border border-white/20 shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <p class="font-bold text-white truncate">${a.nickname} (#${a.shirt})</p>
+                  ${badge}
+                </div>
+                <p class="text-xs text-slate-300 mt-0.5">${a.category} • ${a.position} • <strong>${a.availability}</strong></p>
+                <p class="text-xs text-slate-200/90 mt-1.5 line-clamp-2">${a.reason}</p>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 6. GRÁFICOS & MENU
+    // =========================================================================
+    function destroyAllCharts() {
+      Object.values(state.charts).forEach(chart => {
+        if (chart && typeof chart.destroy === 'function') chart.destroy();
+      });
+      state.charts = {};
+    }
+
+    function syncNavigationUI() {
+      const titles = {
+        overview: 'Visão Geral do Elenco',
+        athletes: 'Lista Completa de Atletas',
+        checkin: 'Check-in Diário & Carga de Treino',
+        analytics: 'Gráficos de Evolução, Carga e Lesões',
+        wellness_edu: 'Saúde Médica, Nutrição & Educação',
+        lgpd: 'Conformidade LGPD & Perfis de Acesso',
+        athlete_detail: 'Ficha Individual do Atleta'
+      };
+      document.getElementById('pageTitle').textContent = titles[state.currentView] || 'Painel de Saúde';
+
+      const activeKey = state.currentView === 'athlete_detail' ? state.previousView : state.currentView;
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const key = btn.getAttribute('data-nav');
+        if (key === activeKey) {
+          btn.classList.add('bg-[#0284C7]', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-300', 'hover:bg-white/10');
         } else {
-          btn.className = "tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap cursor-pointer";
+          btn.classList.remove('bg-[#0284C7]', 'text-white', 'shadow-sm');
+          btn.classList.add('text-slate-300', 'hover:bg-white/10');
+        }
+      });
+
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const key = btn.getAttribute('data-mobile-nav');
+        if (key === activeKey) {
+          btn.classList.add('text-[#0284C7]');
+          btn.classList.remove('text-slate-600');
+        } else {
+          btn.classList.remove('text-[#0284C7]');
+          btn.classList.add('text-slate-600');
         }
       });
     }
 
-    function renderAthletes() {
-      const grid = document.getElementById("athletes-grid");
-      if (!grid) return;
-      const query = (document.getElementById("search-athlete")?.value || "").toLowerCase();
+    function renderApp() {
+      destroyAllCharts();
+      syncNavigationUI();
 
-      const filtered = athletesData.filter(a =>
-        a.name.toLowerCase().includes(query) || a.sport.toLowerCase().includes(query)
-      );
+      const main = document.getElementById('mainContent');
+      switch (state.currentView) {
+        case 'overview':
+          main.innerHTML = renderOverviewView();
+          initOverviewCharts();
+          break;
+        case 'athletes':
+          main.innerHTML = renderAthletesListView();
+          break;
+        case 'checkin':
+          main.innerHTML = renderCheckinView();
+          break;
+        case 'analytics':
+          main.innerHTML = renderAnalyticsView();
+          initAnalyticsCharts();
+          break;
+        case 'wellness_edu':
+          main.innerHTML = renderWellnessEduView();
+          break;
+        case 'lgpd':
+          main.innerHTML = renderLgpdView();
+          break;
+        case 'athlete_detail':
+          main.innerHTML = renderAthleteDetailView();
+          initAthleteDetailCharts();
+          break;
+        default:
+          main.innerHTML = renderOverviewView();
+          initOverviewCharts();
+      }
 
-      grid.innerHTML = filtered.map(a => `
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
-          <div class="flex items-start justify-between gap-2">
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // TELA 1: VISÃO GERAL DO ELENCO
+    // =========================================================================
+    function renderOverviewView() {
+      const filtered = getFilteredAthletes();
+      const totalBase = state.athletes.length;
+
+      const aptosCount = filtered.filter(a => a.availability === 'Apto').length;
+      const limAfastCount = filtered.filter(a => a.availability === 'Limitado' || a.availability === 'Afastado').length;
+      const alertsCount = filtered.filter(a => a.status === 'vermelho' || a.status === 'amarelo').length;
+
+      const minors = filtered.filter(a => a.age < 18);
+      const avgSchoolFreq = minors.length
+        ? Math.round(minors.reduce((acc, a) => acc + a.education.frequency, 0) / minors.length)
+        : 100;
+
+      const attentionAthletes = filtered
+        .filter(a => a.status === 'vermelho' || a.status === 'amarelo')
+        .sort((a, b) => (a.status === 'vermelho' ? -1 : 1));
+
+      const hasActiveFilters = state.categoryFilter !== 'Todas' || state.statusFilter !== 'Todos' || state.availabilityFilter !== 'Todos' || state.searchQuery.trim() !== '';
+
+      return `
+        <div class="space-y-6 fade-in">
+          <!-- 4 CARTÕES COM NÚMEROS -->
+          <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div onclick="setAvailabilityFilter('Apto')" class="cursor-pointer bg-white border border-[#E2E8F0] hover:border-emerald-400 rounded-2xl p-4 shadow-xs transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Atletas Aptos</span>
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                  <i data-lucide="user-check" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <p class="text-2xl sm:text-3xl font-extrabold tabular-nums text-slate-900 mt-2">${aptosCount} <span class="text-sm font-medium text-slate-400">/ ${filtered.length}</span></p>
+              <p class="text-xs text-emerald-700 font-medium mt-1">Liberados para treino normal</p>
+            </div>
+
+            <div onclick="setAvailabilityFilter('Limitado')" class="cursor-pointer bg-white border border-[#E2E8F0] hover:border-rose-400 rounded-2xl p-4 shadow-xs transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Limitados / Afastados</span>
+                <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                  <i data-lucide="heart-pulse" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <p class="text-2xl sm:text-3xl font-extrabold tabular-nums text-slate-900 mt-2">${limAfastCount}</p>
+              <p class="text-xs text-rose-700 font-medium mt-1">Restrição clínica ou DM ativo</p>
+            </div>
+
+            <div onclick="setStatusFilter('amarelo')" class="cursor-pointer bg-white border border-[#E2E8F0] hover:border-amber-400 rounded-2xl p-4 shadow-xs transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Alertas Ativos</span>
+                <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <p class="text-2xl sm:text-3xl font-extrabold tabular-nums text-slate-900 mt-2">${alertsCount}</p>
+              <p class="text-xs text-amber-700 font-medium mt-1">Semáforo Amarelo ou Vermelho</p>
+            </div>
+
+            <div onclick="navigateTo('wellness_edu')" class="cursor-pointer bg-white border border-[#E2E8F0] hover:border-sky-400 rounded-2xl p-4 shadow-xs transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Frequência Escolar</span>
+                <div class="w-9 h-9 rounded-xl bg-sky-50 text-[#0284C7] flex items-center justify-center">
+                  <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </div>
+              </div>
+              <p class="text-2xl sm:text-3xl font-extrabold tabular-nums text-slate-900 mt-2">${avgSchoolFreq}%</p>
+              <p class="text-xs text-sky-700 font-medium mt-1">Média dos ${minors.length} menores de idade</p>
+            </div>
+          </section>
+
+          <!-- FILTROS RÁPIDOS + CONTADOR -->
+          <section class="bg-white border border-[#E2E8F0] rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex items-center gap-2 overflow-x-auto custom-scroll pb-1 md:pb-0">
+              <span class="text-xs font-bold text-slate-500 uppercase mr-1 shrink-0">Semáforo:</span>
+              <button onclick="setStatusFilter('Todos')" class="touch-target px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 border ${state.statusFilter === 'Todos' ? 'bg-[#0F2942] text-white border-[#0F2942]' : 'bg-slate-50 text-slate-700 border-slate-200'}">
+                Todos (${filtered.length})
+              </button>
+              <button onclick="setStatusFilter('verde')" class="touch-target px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 border flex items-center gap-1.5 ${state.statusFilter === 'verde' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}">
+                <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> Verde
+              </button>
+              <button onclick="setStatusFilter('amarelo')" class="touch-target px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 border flex items-center gap-1.5 ${state.statusFilter === 'amarelo' ? 'bg-amber-500 text-white border-amber-500' : 'bg-amber-50 text-amber-800 border-amber-200'}">
+                <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i> Amarelo
+              </button>
+              <button onclick="setStatusFilter('vermelho')" class="touch-target px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 border flex items-center gap-1.5 ${state.statusFilter === 'vermelho' ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 text-rose-800 border-rose-200'}">
+                <i data-lucide="alert-octagon" class="w-3.5 h-3.5"></i> Vermelho
+              </button>
+            </div>
+
+            <div class="flex items-center justify-between md:justify-end gap-3">
+              <span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 tabular-nums">
+                Exibindo ${filtered.length} de ${totalBase} atletas
+              </span>
+              ${hasActiveFilters ? `
+                <button onclick="clearAllFilters()" class="touch-target px-3 py-1.5 rounded-xl text-xs font-bold text-[#0284C7] hover:bg-sky-50 border border-sky-200">
+                  Limpar filtros
+                </button>
+              ` : ''}
+            </div>
+          </section>
+
+          <!-- ATENÇÃO DO DIA -->
+          <section class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="siren" class="w-5 h-5 text-amber-600"></i>
+                  <span>Atenção do Dia — Prioridades da Comissão</span>
+                </h3>
+                <p class="text-xs text-slate-500">Toque em qualquer atleta para abrir a ficha completa</p>
+              </div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 self-start sm:self-auto">
+                ${attentionAthletes.length} atletas em alerta
+              </span>
+            </div>
+
+            ${attentionAthletes.length === 0 ? `
+              <div class="p-6 rounded-xl bg-emerald-50/70 border border-emerald-200 text-center text-sm text-emerald-900 font-medium">
+                Nenhum atleta em estado Amarelo ou Vermelho para o filtro selecionado.
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                ${attentionAthletes.map(a => {
+                  const isRed = a.status === 'vermelho';
+                  const cardStyle = isRed ? 'border-rose-200 bg-rose-50/40 hover:bg-rose-50' : 'border-amber-200 bg-amber-50/40 hover:bg-amber-50';
+                  return `
+                    <button onclick="openAthleteProfile('${a.id}')" class="text-left p-3.5 rounded-xl border ${cardStyle} transition flex items-start gap-3 group">
+                      <img src="${a.photo}" onerror="handlePhotoError(this)" alt="${a.name}"
+                        class="w-12 h-12 rounded-xl object-cover border-2 ${isRed ? 'border-rose-500' : 'border-amber-500'} shrink-0" />
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-1.5">
+                          <p class="font-bold text-sm text-slate-900 truncate group-hover:text-[#0284C7]">${a.nickname} <span class="text-slate-400 font-normal">#${a.shirt}</span></p>
+                          ${getStatusBadgeHTML(a.status)}
+                        </div>
+                        <p class="text-xs text-slate-600 mt-0.5">${a.category} • ${a.position} • <strong>${a.availability}</strong></p>
+                        <p class="text-xs text-slate-700 mt-1.5 line-clamp-2">${a.reason}</p>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </section>
+
+          <!-- MAPA DE CALOR (TODOS OS ATLETAS VISÍVEIS) -->
+          <section class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <i data-lucide="grid" class="w-5 h-5 text-[#0284C7]"></i>
+                  <span>Mapa de Calor do Elenco (Últimos 7 Dias)</span>
+                </h3>
+                <p class="text-xs text-slate-500">Exibindo ${filtered.length} de ${totalBase} atletas com rolagem limpa. Clique para abrir a ficha.</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs font-semibold">
+                <span class="flex items-center gap-1 text-emerald-700"><span class="w-3 h-3 rounded-xs bg-emerald-500 inline-block"></span> Verde</span>
+                <span class="flex items-center gap-1 text-amber-700"><span class="w-3 h-3 rounded-xs bg-amber-400 inline-block"></span> Amarelo</span>
+                <span class="flex items-center gap-1 text-rose-700"><span class="w-3 h-3 rounded-xs bg-rose-500 inline-block"></span> Vermelho</span>
+              </div>
+            </div>
+
+            <div class="max-h-[420px] overflow-auto custom-scroll border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse min-w-[640px]">
+                <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                  <tr>
+                    <th class="py-2.5 px-3">Atleta</th>
+                    <th class="py-2.5 px-2">Categoria</th>
+                    <th class="py-2.5 px-2 text-center">Seg</th>
+                    <th class="py-2.5 px-2 text-center">Ter</th>
+                    <th class="py-2.5 px-2 text-center">Qua</th>
+                    <th class="py-2.5 px-2 text-center">Qui</th>
+                    <th class="py-2.5 px-2 text-center">Sex</th>
+                    <th class="py-2.5 px-2 text-center">Sáb</th>
+                    <th class="py-2.5 px-2 text-center">Hoje</th>
+                    <th class="py-2.5 px-3 text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-xs">
+                  ${filtered.map(a => `
+                    <tr onclick="openAthleteProfile('${a.id}')" class="hover:bg-sky-50/70 cursor-pointer transition">
+                      <td class="py-2 px-3 font-semibold text-slate-900 whitespace-nowrap">
+                        <div class="flex items-center gap-2">
+                          <img src="${a.photo}" onerror="handlePhotoError(this)" alt="${a.name}" class="w-7 h-7 rounded-lg object-cover shrink-0" />
+                          <div>
+                            <span class="font-bold">${a.nickname}</span>
+                            <span class="text-slate-400 ml-1">#${a.shirt}</span>
+                            ${a.age < 18 ? '<span class="ml-1.5 px-1.5 py-0.2 rounded bg-sky-100 text-sky-800 text-[10px] font-bold">Menor</span>' : ''}
+                          </div>
+                        </div>
+                      </td>
+                      <td class="py-2 px-2 text-slate-600 whitespace-nowrap">${a.category} • ${a.position}</td>
+                      ${a.heatmap.map((cell, idx) => {
+                        const cellBg = cell === 'verde' ? 'bg-emerald-500 text-white' : (cell === 'amarelo' ? 'bg-amber-400 text-slate-950' : 'bg-rose-500 text-white');
+                        const cellLabel = cell === 'verde' ? 'V' : (cell === 'amarelo' ? 'A' : 'R');
+                        return `<td class="py-1.5 px-1.5 text-center">
+                          <span title="${a.daysLabels[idx]}: ${cell.toUpperCase()}" class="inline-flex items-center justify-center w-7 h-7 rounded-lg font-bold text-[11px] ${cellBg}">${cellLabel}</span>
+                        </td>`;
+                      }).join('')}
+                      <td class="py-2 px-3 text-right whitespace-nowrap">${getStatusBadgeHTML(a.status)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <!-- GRÁFICO RÁPIDO NA VISÃO GERAL -->
+          <section class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Carga de Treino Diária por Atleta (Esforço × Minutos)</h3>
+                <p class="text-xs text-slate-500">Comparativo dos ${filtered.length} atletas filtrados</p>
+              </div>
+              <button onclick="navigateTo('analytics')" class="touch-target px-3 py-1.5 rounded-xl text-xs font-bold text-[#0284C7] hover:bg-sky-50 border border-sky-200 self-start sm:self-auto">
+                Ver gráficos completos →
+              </button>
+            </div>
+            <div class="w-full overflow-x-auto custom-scroll">
+              <div class="min-w-[680px] h-64">
+                <canvas id="overviewLoadChart"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <!-- GRADE COMPLETA DE CARDS (TODOS OS 26 ATLETAS VISÍVEIS) -->
+          <section class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Elenco Completo (${filtered.length} de ${totalBase} atletas)</h3>
+                <p class="text-xs text-slate-500">Clique em qualquer card para abrir a ficha completa</p>
+              </div>
+              <button onclick="navigateTo('athletes')" class="touch-target px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 self-start sm:self-auto">
+                Ver em tabela
+              </button>
+            </div>
+
+            <div class="max-h-[640px] overflow-y-auto custom-scroll pr-1">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                ${filtered.map(a => {
+                  const avgW = calcWellnessAvg(a.wellness);
+                  const load = calcDailyLoad(a.training);
+                  const borderRing = a.status === 'vermelho' ? 'border-rose-300' : (a.status === 'amarelo' ? 'border-amber-300' : 'border-[#E2E8F0]');
+                  return `
+                    <div onclick="openAthleteProfile('${a.id}')" class="cursor-pointer bg-white border ${borderRing} hover:border-[#0284C7] hover:shadow-md rounded-2xl p-3.5 transition flex flex-col justify-between gap-3">
+                      <div class="flex items-start gap-3">
+                        <img src="${a.photo}" onerror="handlePhotoError(this)" alt="${a.name}"
+                          class="w-14 h-14 rounded-xl object-cover border border-slate-200 shrink-0" />
+                        <div class="min-w-0 flex-1">
+                          <div class="flex items-center justify-between gap-1">
+                            <span class="text-xs font-bold text-[#0284C7]">#${a.shirt} • ${a.category}</span>
+                            ${a.age < 18 ? '<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 text-[10px] font-bold">Menor</span>' : ''}
+                          </div>
+                          <h4 class="font-bold text-sm text-slate-900 truncate mt-0.5">${a.nickname}</h4>
+                          <p class="text-xs text-slate-500 truncate">${a.name}</p>
+                          <p class="text-xs font-medium text-slate-700 mt-0.5">${a.position} • ${a.age} anos</p>
+                        </div>
+                      </div>
+
+                      <div class="grid grid-cols-3 gap-1.5 bg-slate-50 rounded-xl p-2 text-center border border-slate-100">
+                        <div>
+                          <span class="block text-[10px] text-slate-500 font-semibold">Bem-estar</span>
+                          <span class="text-xs font-extrabold tabular-nums text-slate-900">${avgW}/5</span>
+                        </div>
+                        <div>
+                          <span class="block text-[10px] text-slate-500 font-semibold">Carga Hoje</span>
+                          <span class="text-xs font-extrabold tabular-nums text-slate-900">${load}</span>
+                        </div>
+                        <div>
+                          <span class="block text-[10px] text-slate-500 font-semibold">Check-in</span>
+                          <span class="text-xs font-bold ${a.checkinDoneToday ? 'text-emerald-700' : 'text-amber-700'}">${a.checkinDoneToday ? 'OK' : 'Pendente'}</span>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+                        ${getAvailabilityBadgeHTML(a.availability)}
+                        ${getStatusBadgeHTML(a.status)}
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </section>
+        </div>
+      `;
+    }
+
+    function initOverviewCharts() {
+      const ctx = document.getElementById('overviewLoadChart');
+      if (!ctx) return;
+      const filtered = getFilteredAthletes();
+      state.charts.overviewLoad = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: filtered.map(a => `${a.nickname} (${a.category.replace('Profissional', 'Prof')})`),
+          datasets: [{
+            label: 'Carga Diária (Esforço × Minutos)',
+            data: filtered.map(a => calcDailyLoad(a.training)),
+            backgroundColor: filtered.map(a => a.status === 'vermelho' ? '#E11D48' : (a.status === 'amarelo' ? '#F59E0B' : '#0284C7')),
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, elements) => {
+            if (elements && elements.length > 0) {
+              const idx = elements[0].index;
+              if (filtered[idx]) openAthleteProfile(filtered[idx].id);
+            }
+          },
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: 'Carga (UA)' } },
+            x: { ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // TELA 2: LISTA COMPLETA DE ATLETAS
+    // =========================================================================
+    function renderAthletesListView() {
+      const filtered = getFilteredAthletes();
+      const totalBase = state.athletes.length;
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h4 class="font-bold text-white text-sm">${a.name}</h4>
-              <p class="text-xs text-slate-400">${a.sport}</p>
+              <h3 class="text-lg font-bold text-slate-900">Base Completa do Elenco (${filtered.length} de ${totalBase} atletas)</h3>
+              <p class="text-xs text-slate-500">Clique em qualquer linha para abrir a Ficha Completa do Jogador</p>
             </div>
-            <span class="text-[11px] px-2 py-0.5 rounded-full font-medium ${
-              a.status === "Liberado"
-                ? "bg-emerald-500/15 text-emerald-400"
-                : "bg-amber-500/15 text-amber-400"
-            }">${a.status}</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="setAvailabilityFilter('Todos')" class="touch-target px-3 py-1.5 rounded-xl text-xs font-bold border ${state.availabilityFilter === 'Todos' ? 'bg-[#0F2942] text-white' : 'bg-slate-50 text-slate-700'}">Todos</button>
+              <button onclick="setAvailabilityFilter('Apto')" class="touch-target px-3 py-1.5 rounded-xl text-xs font-bold border ${state.availabilityFilter === 'Apto' ? 'bg-sky-600 text-white' : 'bg-sky-50 text-sky-900'}">Aptos</button>
+              <button onclick="setAvailabilityFilter('Limitado')" class="touch-target px-3 py-1.5 rounded-xl text-xs font-bold border ${state.availabilityFilter === 'Limitado' ? 'bg-amber-500 text-white' : 'bg-amber-50 text-amber-900'}">Limitados</button>
+              <button onclick="setAvailabilityFilter('Afastado')" class="touch-target px-3 py-1.5 rounded-xl text-xs font-bold border ${state.availabilityFilter === 'Afastado' ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-900'}">Afastados</button>
+            </div>
           </div>
-          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-xs">
-            <div class="bg-slate-950 p-2 rounded-lg">
-              <span class="text-slate-500 block">FC Repouso</span>
-              <span class="font-semibold text-white">${a.fc} bpm</span>
-            </div>
-            <div class="bg-slate-950 p-2 rounded-lg">
-              <span class="text-slate-500 block">VO₂ Máx</span>
-              <span class="font-semibold text-white">${a.vo2} mL/kg</span>
-            </div>
-            <div class="bg-slate-950 p-2 rounded-lg">
-              <span class="text-slate-500 block">Recuperação</span>
-              <span class="font-semibold text-emerald-400">${a.recovery}%</span>
-            </div>
-            <div class="bg-slate-950 p-2 rounded-lg">
-              <span class="text-slate-500 block">Freq. Escolar</span>
-              <span class="font-semibold text-sky-400">${a.school}</span>
+
+          <div class="bg-white border border-[#E2E8F0] rounded-2xl overflow-hidden">
+            <div class="max-h-[680px] overflow-auto custom-scroll">
+              <table class="w-full text-left border-collapse min-w-[820px]">
+                <thead class="bg-slate-50 sticky top-0 z-10 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                  <tr>
+                    <th class="py-3 px-4">Atleta</th>
+                    <th class="py-3 px-3">Categoria / Posição</th>
+                    <th class="py-3 px-3 text-center">Idade</th>
+                    <th class="py-3 px-3 text-center">Bem-estar</th>
+                    <th class="py-3 px-3 text-center">Carga Hoje</th>
+                    <th class="py-3 px-3 text-center">Escola / LGPD</th>
+                    <th class="py-3 px-3 text-center">Disponibilidade</th>
+                    <th class="py-3 px-4 text-right">Semáforo</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-sm">
+                  ${filtered.map(a => {
+                    const avgW = calcWellnessAvg(a.wellness);
+                    const load = calcDailyLoad(a.training);
+                    const isMinor = a.age < 18;
+                    return `
+                      <tr onclick="openAthleteProfile('${a.id}')" class="hover:bg-sky-50/80 cursor-pointer transition">
+                        <td class="py-3 px-4">
+                          <div class="flex items-center gap-3">
+                            <img src="${a.photo}" onerror="handlePhotoError(this)" alt="${a.name}" class="w-10 h-10 rounded-xl object-cover border border-slate-200 shrink-0" />
+                            <div>
+                              <p class="font-bold text-slate-900">${a.nickname} <span class="text-xs text-slate-400 font-normal">#${a.shirt}</span></p>
+                              <p class="text-xs text-slate-500">${a.name}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td class="py-3 px-3">
+                          <span class="font-semibold text-slate-800">${a.category}</span>
+                          <span class="block text-xs text-slate-500">${a.position}</span>
+                        </td>
+                        <td class="py-3 px-3 text-center tabular-nums">
+                          <span class="font-semibold">${a.age}a</span>
+                          ${isMinor ? '<span class="block text-[10px] font-bold text-sky-700 bg-sky-50 rounded px-1.5 py-0.5 mt-0.5">Menor de idade</span>' : ''}
+                        </td>
+                        <td class="py-3 px-3 text-center font-extrabold tabular-nums">${avgW} / 5</td>
+                        <td class="py-3 px-3 text-center tabular-nums">
+                          <span class="font-extrabold">${load}</span>
+                          <span class="block text-[11px] text-slate-500">${a.training.rpe}×${a.training.minutes}m</span>
+                        </td>
+                        <td class="py-3 px-3 text-center text-xs">
+                          ${isMinor
+                            ? `<span class="font-bold tabular-nums ${a.education.frequency < 75 ? 'text-rose-700' : 'text-slate-800'}">Freq: ${a.education.frequency}%</span>
+                               <span class="block text-[11px] ${a.lgpd.guardianConsent ? 'text-emerald-700' : 'text-amber-700'}">LGPD: ${a.lgpd.guardianConsent ? 'OK' : 'Pendente'}</span>`
+                            : `<span class="text-slate-400">Maior de 18 • LGPD OK</span>`
+                          }
+                        </td>
+                        <td class="py-3 px-3 text-center">${getAvailabilityBadgeHTML(a.availability)}</td>
+                        <td class="py-3 px-4 text-right">${getStatusBadgeHTML(a.status)}</td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
-      `).join("");
+      `;
     }
 
-    function initCharts() {
-      if (typeof Chart === "undefined") return;
+    // =========================================================================
+    // TELA 3: CHECK-IN DIÁRIO & CARGA DE TREINO
+    // =========================================================================
+    function renderCheckinView() {
+      const selected = state.athletes.find(a => a.id === state.checkinSelectedAthleteId) || state.athletes[0];
+      const pendingList = state.athletes.filter(a => !a.checkinDoneToday);
+      const currentAvg = calcWellnessAvg(selected.wellness);
+      const currentLoad = calcDailyLoad(selected.training);
 
-      const ctx1 = document.getElementById("recoveryChart");
-      if (ctx1) {
-        new Chart(ctx1, {
-          type: "line",
-          data: {
-            labels: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
-            datasets: [
-              {
-                label: "Recuperação (%)",
-                data: [88, 90, 87, 92, 91, 94],
-                borderColor: "#10b981",
-                backgroundColor: "rgba(16, 185, 129, 0.15)",
-                tension: 0.35,
-                fill: true
-              },
-              {
-                label: "Carga de Treino (%)",
-                data: [72, 80, 85, 76, 70, 60],
-                borderColor: "#38bdf8",
-                backgroundColor: "transparent",
-                tension: 0.35
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
-            scales: {
-              x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
-              y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" }, min: 40, max: 100 }
-            }
-          }
-        });
+      return `
+        <div class="space-y-6 fade-in">
+          <div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Check-in Diário (Celular do Atleta / Comissão)</h3>
+                <p class="text-xs text-slate-500">Bem-estar diário (1 a 5) e Carga de Treino (Esforço 0–10 × Minutos)</p>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full ${pendingList.length ? 'bg-amber-50 text-amber-800 border border-amber-200' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">
+                ${pendingList.length} pendentes hoje
+              </span>
+            </div>
+
+            ${pendingList.length > 0 ? `
+              <div class="flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+                <span class="text-xs font-bold text-amber-800 shrink-0">Pendentes hoje:</span>
+                ${pendingList.map(p => `
+                  <button onclick="selectCheckinAthlete('${p.id}')" class="touch-target px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 border ${p.id === selected.id ? 'bg-[#0284C7] text-white border-[#0284C7]' : 'bg-amber-50 text-amber-900 border-amber-200 hover:bg-amber-100'}">
+                    ${p.nickname} (${p.category})
+                  </button>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <form onsubmit="submitDailyCheckin(event)" class="lg:col-span-2 bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-6 space-y-6">
+              <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Selecione o Atleta</label>
+                <select id="checkinAthleteSelect" onchange="selectCheckinAthlete(this.value)" class="touch-target w-full px-3.5 py-2.5 text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl">
+                  ${state.athletes.map(a => `
+                    <option value="${a.id}" ${a.id === selected.id ? 'selected' : ''}>
+                      ${a.nickname} (${a.name}) — ${a.category} • ${a.position} ${a.checkinDoneToday ? '✓' : '• Pendente'}
+                    </option>
+                  `).join('')}
+                </select>
+              </div>
+
+              <div class="space-y-4 border-t border-slate-100 pt-4">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-sm font-bold text-slate-900">1. Bem-estar Diário (Escala 1 a 5)</h4>
+                  <span id="liveWellnessBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-sky-50 text-[#0284C7] border border-sky-200 tabular-nums">
+                    Média: ${currentAvg} / 5.0
+                  </span>
+                </div>
+
+                ${[
+                  { key: 'fatigue', label: 'Fadiga / Energia', low: '1 = Exausto', high: '5 = Sem fadiga' },
+                  { key: 'sleep', label: 'Sono', low: '1 = Sono ruim', high: '5 = Sono ótimo' },
+                  { key: 'soreness', label: 'Dor Muscular', low: '1 = Dor forte', high: '5 = Sem dor' },
+                  { key: 'stress', label: 'Estresse', low: '1 = Estresse alto', high: '5 = Calmo' },
+                  { key: 'humor', label: 'Humor', low: '1 = Humor baixo', high: '5 = Ótimo humor' }
+                ].map(item => `
+                  <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+                    <div class="flex items-center justify-between mb-1">
+                      <label for="range_${item.key}" class="text-sm font-bold text-slate-800">${item.label}</label>
+                      <span id="val_${item.key}" class="text-base font-extrabold text-[#0284C7] tabular-nums">${selected.wellness[item.key]}</span>
+                    </div>
+                    <input id="range_${item.key}" name="${item.key}" type="range" min="1" max="5" step="1" value="${selected.wellness[item.key]}"
+                      oninput="updateLiveCheckinPreview()" class="w-full h-2.5 bg-slate-200 rounded-lg" />
+                    <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                      <span>${item.low}</span>
+                      <span>${item.high}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+
+              <div class="space-y-4 border-t border-slate-100 pt-4">
+                <div class="flex items-center justify-between">
+                  <h4 class="text-sm font-bold text-slate-900">2. Carga de Treino Diária (Esforço × Minutos)</h4>
+                  <span id="liveLoadBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-[#0F2942] text-white tabular-nums">
+                    Carga: ${currentLoad} UA
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <div class="flex justify-between mb-1">
+                      <label for="inputRpe" class="text-xs font-bold text-slate-700">Esforço (0 a 10)</label>
+                      <span id="val_rpe" class="text-sm font-extrabold text-[#0284C7] tabular-nums">${selected.training.rpe}</span>
+                    </div>
+                    <input id="inputRpe" type="range" min="0" max="10" step="1" value="${selected.training.rpe}" oninput="updateLiveCheckinPreview()" class="w-full h-2.5" />
+                  </div>
+
+                  <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                    <label for="inputMinutes" class="block text-xs font-bold text-slate-700 mb-1">Minutos de Treino</label>
+                    <input id="inputMinutes" type="number" min="0" max="240" step="5" value="${selected.training.minutes}" oninput="updateLiveCheckinPreview()"
+                      class="touch-target w-full px-3 py-2 text-base font-extrabold tabular-nums bg-white border border-slate-300 rounded-xl" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                <button type="submit" class="touch-target flex-1 py-3 px-5 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+                  <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                  <span>Salvar Check-in</span>
+                </button>
+                <button type="button" onclick="openAthleteProfile('${selected.id}')" class="touch-target py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm">
+                  Abrir Ficha Completa
+                </button>
+              </div>
+            </form>
+
+            <div class="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-4 h-fit">
+              <div class="flex items-center gap-3">
+                <img src="${selected.photo}" onerror="handlePhotoError(this)" alt="${selected.name}" class="w-16 h-16 rounded-2xl object-cover border border-slate-200" />
+                <div>
+                  <span class="text-xs font-bold text-[#0284C7]">${selected.category} • #${selected.shirt}</span>
+                  <h4 class="font-extrabold text-base text-slate-900">${selected.nickname}</h4>
+                  <p class="text-xs text-slate-500">${selected.position} • ${selected.age} anos</p>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                <span class="text-xs font-semibold text-slate-500">Status Atual:</span>
+                ${getStatusBadgeHTML(selected.status)}
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 space-y-1">
+                <p class="font-bold text-slate-900">Fórmula da Carga Diária:</p>
+                <p id="formulaPreviewText" class="tabular-nums font-semibold text-[#0F2942]">
+                  ${selected.training.rpe} × ${selected.training.minutes} = ${currentLoad}
+                </p>
+              </div>
+
+              <p class="text-xs text-slate-600 leading-relaxed">
+                <strong>Motivo atual:</strong> ${selected.reason}
+              </p>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectCheckinAthlete(id) {
+      state.checkinSelectedAthleteId = id;
+      renderApp();
+    }
+
+    function updateLiveCheckinPreview() {
+      const f = Number(document.getElementById('range_fatigue').value);
+      const s = Number(document.getElementById('range_sleep').value);
+      const d = Number(document.getElementById('range_soreness').value);
+      const st = Number(document.getElementById('range_stress').value);
+      const h = Number(document.getElementById('range_humor').value);
+      const rpe = Number(document.getElementById('inputRpe').value);
+      const min = Number(document.getElementById('inputMinutes').value) || 0;
+
+      document.getElementById('val_fatigue').textContent = f;
+      document.getElementById('val_sleep').textContent = s;
+      document.getElementById('val_soreness').textContent = d;
+      document.getElementById('val_stress').textContent = st;
+      document.getElementById('val_humor').textContent = h;
+      document.getElementById('val_rpe').textContent = rpe;
+
+      const avg = ((f + s + d + st + h) / 5).toFixed(1);
+      const load = rpe * min;
+
+      document.getElementById('liveWellnessBadge').textContent = `Média: ${avg} / 5.0`;
+      document.getElementById('liveLoadBadge').textContent = `Carga: ${load} UA`;
+      document.getElementById('formulaPreviewText').textContent = `${rpe} × ${min} = ${load}`;
+    }
+
+    function submitDailyCheckin(e) {
+      e.preventDefault();
+      const id = document.getElementById('checkinAthleteSelect').value;
+      const athlete = state.athletes.find(a => a.id === id);
+      if (!athlete) return;
+
+      athlete.wellness = {
+        fatigue: Number(document.getElementById('range_fatigue').value),
+        sleep: Number(document.getElementById('range_sleep').value),
+        soreness: Number(document.getElementById('range_soreness').value),
+        stress: Number(document.getElementById('range_stress').value),
+        humor: Number(document.getElementById('range_humor').value)
+      };
+      athlete.training.rpe = Number(document.getElementById('inputRpe').value);
+      athlete.training.minutes = Number(document.getElementById('inputMinutes').value) || 0;
+      athlete.checkinDoneToday = true;
+
+      const newLoad = calcDailyLoad(athlete.training);
+      athlete.training.weeklyLoads[athlete.training.weeklyLoads.length - 1] = newLoad;
+
+      const newStatus = evaluateAthleteStatus(athlete);
+      athlete.status = newStatus;
+      athlete.heatmap[athlete.heatmap.length - 1] = newStatus;
+
+      const avg = calcWellnessAvg(athlete.wellness);
+      if (newStatus === 'verde') {
+        athlete.reason = `Check-in salvo hoje: bem-estar ${avg}/5 e carga ${newLoad} dentro do esperado.`;
+      } else if (newStatus === 'amarelo') {
+        athlete.reason = `Atenção após check-in: bem-estar ${avg}/5, carga ${newLoad}.`;
+      } else {
+        athlete.reason = `Alerta crítico: condição clínica ou restrição ativa (${athlete.availability}).`;
       }
 
-      const ctx2 = document.getElementById("modalityChart");
-      if (ctx2) {
-        new Chart(ctx2, {
-          type: "bar",
+      athlete.dailyHistory.unshift({
+        date: '01/12/2026',
+        wellnessAvg: avg,
+        rpe: athlete.training.rpe,
+        minutes: athlete.training.minutes,
+        load: newLoad,
+        status: newStatus
+      });
+
+      saveState();
+      showToast(`Check-in de ${athlete.nickname} salvo (${newStatus.toUpperCase()})`);
+      renderApp();
+    }
+
+    // =========================================================================
+    // TELA 4: GRÁFICOS OBRIGATÓRIOS
+    // =========================================================================
+    function renderAnalyticsView() {
+      const filtered = getFilteredAthletes();
+      const focusAthlete = filtered[0] || state.athletes[0];
+
+      return `
+        <div class="space-y-6 fade-in">
+          <section class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+              <div>
+                <span class="text-xs font-bold text-[#0284C7] uppercase">Linha do Tempo</span>
+                <h3 class="text-base font-bold text-slate-900">Evolução Semana a Semana (Bem-estar, Carga e Peso)</h3>
+              </div>
+              <select id="analyticsAthleteSelect" onchange="updateAnalyticsTimelineChart(this.value)" class="touch-target px-3 py-2 text-xs sm:text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl">
+                ${filtered.map(a => `<option value="${a.id}" ${a.id === focusAthlete.id ? 'selected' : ''}>${a.nickname} (${a.category} • ${a.position})</option>`).join('')}
+              </select>
+            </div>
+            <div class="h-72 w-full">
+              <canvas id="analyticsTimelineChart"></canvas>
+            </div>
+          </section>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <section class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+              <span class="text-xs font-bold text-[#0284C7] uppercase">Barras</span>
+              <h3 class="text-base font-bold text-slate-900 mb-1">Carga de Treino Semanal por Atleta</h3>
+              <p class="text-xs text-slate-500 mb-3">Clique na barra para abrir a ficha do atleta</p>
+              <div class="overflow-x-auto custom-scroll">
+                <div class="min-w-[540px] h-72">
+                  <canvas id="analyticsWeeklyBarChart"></canvas>
+                </div>
+              </div>
+            </section>
+
+            <section class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+              <span class="text-xs font-bold text-[#0284C7] uppercase">Barras</span>
+              <h3 class="text-base font-bold text-slate-900 mb-1">Lesões por Região do Corpo</h3>
+              <p class="text-xs text-slate-500 mb-3">Distribuição por localização anatômica</p>
+              <div class="h-72 w-full">
+                <canvas id="analyticsInjuriesBarChart"></canvas>
+              </div>
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    function initAnalyticsCharts() {
+      const filtered = getFilteredAthletes();
+      const first = filtered[0] || state.athletes[0];
+      updateAnalyticsTimelineChart(first.id);
+
+      const barCtx = document.getElementById('analyticsWeeklyBarChart');
+      if (barCtx) {
+        state.charts.weeklyBar = new Chart(barCtx, {
+          type: 'bar',
           data: {
-            labels: ["Atletismo", "Natação", "Futebol", "Basquete", "Ciclismo", "Vôlei"],
+            labels: filtered.map(a => a.nickname),
             datasets: [{
-              label: "Índice BioMetrics",
-              data: [94, 91, 85, 90, 95, 88],
-              backgroundColor: "#10b981",
+              label: 'Carga Semanal (UA)',
+              data: filtered.map(a => a.training.weeklyLoads[a.training.weeklyLoads.length - 1]),
+              backgroundColor: '#0F2942',
               borderRadius: 6
             }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
-            scales: {
-              x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
-              y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" }, min: 50, max: 100 }
-            }
+            onClick: (_, el) => {
+              if (el.length > 0 && filtered[el[0].index]) {
+                openAthleteProfile(filtered[el[0].index].id);
+              }
+            },
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+          }
+        });
+      }
+
+      const injCtx = document.getElementById('analyticsInjuriesBarChart');
+      if (injCtx) {
+        const regionCounts = {};
+        state.athletes.forEach(a => {
+          a.injuries.forEach(inj => {
+            regionCounts[inj.bodyPart] = (regionCounts[inj.bodyPart] || 0) + 1;
+          });
+        });
+        const labels = Object.keys(regionCounts);
+        const values = Object.values(regionCounts);
+
+        state.charts.injuriesBar = new Chart(injCtx, {
+          type: 'bar',
+          data: {
+            labels: labels.length ? labels : ['Sem lesões'],
+            datasets: [{
+              label: 'Lesões',
+              data: values.length ? values : [0],
+              backgroundColor: '#E11D48',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { x: { beginAtZero: true, ticks: { stepSize: 1 } } }
           }
         });
       }
     }
 
-    document.addEventListener("DOMContentLoaded", () => {
-      if (window.lucide) {
-        lucide.createIcons();
+    function updateAnalyticsTimelineChart(athleteId) {
+      const athlete = state.athletes.find(a => a.id === athleteId) || state.athletes[0];
+      const ctx = document.getElementById('analyticsTimelineChart');
+      if (!ctx) return;
+      if (state.charts.timeline) state.charts.timeline.destroy();
+
+      state.charts.timeline = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: athlete.weeksLabels,
+          datasets: [
+            {
+              label: 'Bem-estar (1–5)',
+              data: athlete.timeline.wellness,
+              borderColor: '#10B981',
+              backgroundColor: 'rgba(16,185,129,0.12)',
+              yAxisID: 'yWellness',
+              tension: 0.3,
+              fill: true
+            },
+            {
+              label: 'Carga Semanal',
+              data: athlete.timeline.load,
+              borderColor: '#0284C7',
+              yAxisID: 'yLoad',
+              tension: 0.3
+            },
+            {
+              label: 'Peso (kg)',
+              data: athlete.timeline.weight,
+              borderColor: '#F59E0B',
+              borderDash: [5, 5],
+              yAxisID: 'yWeight',
+              tension: 0.3
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            yWellness: { type: 'linear', position: 'left', min: 1, max: 5 },
+            yLoad: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } },
+            yWeight: { type: 'linear', position: 'right', display: false }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // TELA 5: NUTRIÇÃO, MÉDICO & ESCOLA
+    // =========================================================================
+    function renderWellnessEduView() {
+      const minors = state.athletes.filter(a => a.age < 18);
+      const injuredOrLimited = state.athletes.filter(a => a.availability !== 'Apto' || a.injuries.length > 0);
+
+      return `
+        <div class="space-y-6 fade-in">
+          <div class="bg-sky-50 border border-sky-200 rounded-2xl p-4 text-xs text-sky-950 flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-5 h-5 text-[#0284C7] shrink-0"></i>
+            <span>Perfil ativo: <strong>${state.activeRole}</strong>. Regras de visualização LGPD aplicadas por área.</span>
+          </div>
+
+          <section class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+            <h3 class="text-base font-bold text-slate-900 mb-1">Departamento Médico — Lesões e Disponibilidade</h3>
+            <p class="text-xs text-slate-500 mb-4">Tipo, local do corpo, dias afastado e status (Apto / Limitado / Afastado)</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+              ${injuredOrLimited.map(a => {
+                const activeInj = a.injuries[0];
+                return `
+                  <div onclick="openAthleteProfile('${a.id}', 'saude')" class="cursor-pointer p-4 rounded-xl border border-slate-200 hover:border-[#0284C7] bg-slate-50/70 transition space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="font-bold text-sm text-slate-900">${a.nickname} (${a.category})</span>
+                      ${getAvailabilityBadgeHTML(a.availability)}
+                    </div>
+                    ${activeInj ? `
+                      <div class="text-xs text-slate-700 space-y-1 bg-white p-2.5 rounded-lg border border-slate-200">
+                        <p><strong>Tipo:</strong> ${activeInj.type}</p>
+                        <p><strong>Local:</strong> ${activeInj.bodyPart}</p>
+                        <p><strong>Dias afastado:</strong> ${activeInj.daysOut}</p>
+                      </div>
+                    ` : `<p class="text-xs text-slate-600">Em acompanhamento clínico.</p>`}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <section class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+            <h3 class="text-base font-bold text-slate-900 mb-1">Educacional — Menores de Idade (${minors.length} atletas)</h3>
+            <p class="text-xs text-slate-500 mb-4">Frequência escolar (%) e notas/média bimestral</p>
+
+            ${!canViewDomain('education') ? `
+              <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">
+                Acesso restrito ao perfil Pedagogo / Base e Coordenador Geral (LGPD).
+              </div>
+            ` : `
+              <div class="overflow-x-auto custom-scroll border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse min-w-[600px] text-xs">
+                  <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                    <tr>
+                      <th class="py-2.5 px-3">Atleta</th>
+                      <th class="py-2.5 px-3">Categoria</th>
+                      <th class="py-2.5 px-3 text-center">Frequência</th>
+                      <th class="py-2.5 px-3 text-center">Média Escolar</th>
+                      <th class="py-2.5 px-3">Observação</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${minors.map(a => `
+                      <tr onclick="openAthleteProfile('${a.id}', 'escolar')" class="hover:bg-sky-50 cursor-pointer">
+                        <td class="py-2.5 px-3 font-bold text-slate-900">${a.nickname} (${a.age}a)</td>
+                        <td class="py-2.5 px-3 text-slate-600">${a.category}</td>
+                        <td class="py-2.5 px-3 text-center font-extrabold tabular-nums ${a.education.frequency < 75 ? 'text-rose-700' : 'text-emerald-700'}">${a.education.frequency}%</td>
+                        <td class="py-2.5 px-3 text-center font-extrabold tabular-nums">${a.education.averageGrade.toFixed(1)}</td>
+                        <td class="py-2.5 px-3 text-slate-600">${a.education.notes}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </section>
+
+          <section class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+            <h3 class="text-base font-bold text-slate-900 mb-1">Nutrição — Peso (kg) e % de Gordura</h3>
+            <p class="text-xs text-slate-500 mb-4">Histórico mensal de peso e percentual de gordura</p>
+
+            ${!canViewDomain('nutrition') ? `
+              <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold">
+                Acesso restrito ao perfil Nutricionista, Médico / Fisio e Coordenador Geral (LGPD).
+              </div>
+            ` : `
+              <div class="max-h-80 overflow-auto custom-scroll border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse min-w-[540px] text-xs">
+                  <thead class="bg-slate-50 sticky top-0 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                    <tr>
+                      <th class="py-2.5 px-3">Atleta</th>
+                      <th class="py-2.5 px-3">Categoria</th>
+                      <th class="py-2.5 px-3 text-center">Mês</th>
+                      <th class="py-2.5 px-3 text-center">Peso (kg)</th>
+                      <th class="py-2.5 px-3 text-center">% Gordura</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${state.athletes.map(a => {
+                      const last = a.nutrition[a.nutrition.length - 1];
+                      return `
+                        <tr onclick="openAthleteProfile('${a.id}', 'saude')" class="hover:bg-sky-50 cursor-pointer">
+                          <td class="py-2.5 px-3 font-bold text-slate-900">${a.nickname} (#${a.shirt})</td>
+                          <td class="py-2.5 px-3 text-slate-600">${a.category} • ${a.position}</td>
+                          <td class="py-2.5 px-3 text-center text-slate-600">${last.month}</td>
+                          <td class="py-2.5 px-3 text-center font-extrabold tabular-nums">${last.weight.toFixed(1)} kg</td>
+                          <td class="py-2.5 px-3 text-center font-extrabold tabular-nums text-[#0284C7]">${last.bodyFat.toFixed(1)}%</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </section>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // TELA 6: LGPD & CONSENTIMENTO
+    // =========================================================================
+    function renderLgpdView() {
+      const minors = state.athletes.filter(a => a.age < 18);
+
+      return `
+        <div class="space-y-6 fade-in">
+          <div class="bg-white border border-[#E2E8F0] rounded-2xl p-5 space-y-4">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Conformidade LGPD — Consentimento e Acesso por Área</h3>
+              <p class="text-xs text-slate-600 mt-1">
+                Dados de saúde, nutrição e educação de atletas menores de idade seguem regras de consentimento do responsável legal e restrição por perfil profissional.
+              </p>
+            </div>
+
+            <div class="overflow-x-auto custom-scroll border border-slate-200 rounded-xl">
+              <table class="w-full text-left border-collapse min-w-[600px] text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                  <tr>
+                    <th class="py-2.5 px-3">Atleta (Menor)</th>
+                    <th class="py-2.5 px-3">Idade / Cat.</th>
+                    <th class="py-2.5 px-3">Responsável Legal</th>
+                    <th class="py-2.5 px-3 text-center">Status LGPD</th>
+                    <th class="py-2.5 px-3 text-right">Ação</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${minors.map(a => `
+                    <tr>
+                      <td onclick="openAthleteProfile('${a.id}', 'lgpd')" class="py-2.5 px-3 font-bold text-slate-900 cursor-pointer hover:text-[#0284C7]">${a.name}</td>
+                      <td class="py-2.5 px-3 text-slate-600">${a.age} anos • ${a.category}</td>
+                      <td class="py-2.5 px-3 font-medium text-slate-800">${a.lgpd.guardianName}</td>
+                      <td class="py-2.5 px-3 text-center">
+                        ${a.lgpd.guardianConsent
+                          ? '<span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 font-bold border border-emerald-200">Autorizado</span>'
+                          : '<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 font-bold border border-amber-200">Pendente</span>'
+                        }
+                      </td>
+                      <td class="py-2.5 px-3 text-right">
+                        <button onclick="toggleGuardianConsent('${a.id}')" class="touch-target px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 font-bold text-slate-800">
+                          ${a.lgpd.guardianConsent ? 'Revogar' : 'Autorizar'}
+                        </button>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleGuardianConsent(athleteId) {
+      const a = state.athletes.find(x => x.id === athleteId);
+      if (!a) return;
+      a.lgpd.guardianConsent = !a.lgpd.guardianConsent;
+      a.lgpd.updatedAt = '01/12/2026';
+      a.status = evaluateAthleteStatus(a);
+      a.heatmap[a.heatmap.length - 1] = a.status;
+      saveState();
+      showToast(`Consentimento LGPD de ${a.nickname} atualizado.`);
+      renderApp();
+    }
+
+    // =========================================================================
+    // TELA 7: FICHA COMPLETA DO JOGADOR (BOTÃO VOLTAR + 4 RESUMOS + 5 ABAS)
+    // =========================================================================
+    function renderAthleteDetailView() {
+      const a = state.athletes.find(x => x.id === state.selectedAthleteId) || state.athletes[0];
+      const avgW = calcWellnessAvg(a.wellness);
+      const load = calcDailyLoad(a.training);
+      const activeInjuries = a.injuries.filter(i => i.active);
+      const totalDaysOut = activeInjuries.reduce((sum, i) => sum + Number(i.daysOut), 0);
+      const isMinor = a.age < 18;
+      const borderSemaphore = a.status === 'vermelho' ? 'border-rose-500' : (a.status === 'amarelo' ? 'border-amber-400' : 'border-emerald-500');
+
+      const tabs = [
+        { id: 'geral', label: '1. Visão Geral & Ficha' },
+        { id: 'evolucao', label: '2. Evolução & Carga' },
+        { id: 'saude', label: '3. Saúde, Lesões & Nutrição' },
+        { id: 'escolar', label: '4. Escolar (Menores)' },
+        { id: 'lgpd', label: '5. LGPD & Consentimento' }
+      ];
+
+      return `
+        <div class="space-y-5 fade-in">
+          <div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <button onclick="goBackFromProfile()" class="touch-target px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-sm flex items-center gap-2 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span>Voltar</span>
+              </button>
+
+              <button onclick="state.checkinSelectedAthleteId='${a.id}'; navigateTo('checkin');" class="touch-target px-4 py-2 rounded-xl bg-[#0284C7] hover:bg-sky-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs">
+                <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                <span>Registrar Check-in deste Jogador</span>
+              </button>
+            </div>
+
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
+              <div class="flex items-start sm:items-center gap-4">
+                <img src="${a.photo}" onerror="handlePhotoError(this)" alt="${a.name}"
+                  class="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-4 ${borderSemaphore} shadow-sm shrink-0" />
+                <div class="space-y-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2.5 py-0.5 rounded-lg bg-[#0F2942] text-white text-xs font-extrabold">#${a.shirt}</span>
+                    <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">${a.category}</span>
+                    <span class="px-2.5 py-0.5 rounded-lg bg-slate-100 text-slate-800 text-xs font-bold">${a.position}</span>
+                    ${isMinor ? '<span class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-900 border border-sky-200 text-xs font-bold">Menor de idade</span>' : ''}
+                  </div>
+                  <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">${a.name}</h2>
+                  <p class="text-sm text-slate-600">Apelido: <strong>${a.nickname}</strong> • Idade: <strong>${a.age} anos</strong></p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2.5 flex-wrap">
+                ${getAvailabilityBadgeHTML(a.availability)}
+                ${getStatusBadgeHTML(a.status, 'lg')}
+              </div>
+            </div>
+
+            <!-- 4 CARTÕES COMPACTOS DE RESUMO RÁPIDO -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <span class="text-[11px] font-bold uppercase text-slate-500">Último Bem-estar</span>
+                <p class="text-xl font-extrabold tabular-nums text-slate-900 mt-0.5">${avgW} <span class="text-xs font-normal text-slate-500">/ 5.0</span></p>
+                <p class="text-[11px] text-slate-600 mt-0.5">${a.checkinDoneToday ? 'Check-in feito hoje' : 'Pendente hoje'}</p>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <span class="text-[11px] font-bold uppercase text-slate-500">Última Carga</span>
+                <p class="text-xl font-extrabold tabular-nums text-slate-900 mt-0.5">${load} <span class="text-xs font-normal text-slate-500">UA</span></p>
+                <p class="text-[11px] text-slate-600 mt-0.5">Esforço ${a.training.rpe} × ${a.training.minutes} min</p>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <span class="text-[11px] font-bold uppercase text-slate-500">Disponibilidade & Afast.</span>
+                <p class="text-lg font-extrabold text-slate-900 mt-0.5">${a.availability}</p>
+                <p class="text-[11px] text-slate-600 mt-0.5">${totalDaysOut > 0 ? `${totalDaysOut} dias afastado` : '0 dias afastado'}</p>
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <span class="text-[11px] font-bold uppercase text-slate-500">Escola / LGPD</span>
+                <p class="text-lg font-extrabold tabular-nums text-slate-900 mt-0.5">${isMinor ? `${a.education.frequency}% freq.` : 'Maior 18+'}</p>
+                <p class="text-[11px] text-slate-600 mt-0.5">LGPD: ${a.lgpd.guardianConsent ? 'OK' : 'Pendente'}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- BARRA DE 5 ABAS -->
+          <div class="flex items-center gap-2 overflow-x-auto custom-scroll pb-1">
+            ${tabs.map(t => `
+              <button onclick="setAthleteTab('${t.id}')" class="touch-target px-4 py-2 rounded-xl text-xs sm:text-sm font-bold shrink-0 border transition ${state.selectedAthleteTab === t.id ? 'bg-[#0F2942] text-white border-[#0F2942]' : 'bg-white text-slate-700 border-[#E2E8F0] hover:bg-slate-50'}">
+                ${t.label}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- CONTEÚDO DA ABA ATIVA -->
+          <div class="bg-white border border-[#E2E8F0] rounded-2xl p-4 sm:p-6">
+            ${renderAthleteTabContent(a)}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAthleteTabContent(a) {
+      const isMinor = a.age < 18;
+      if (state.selectedAthleteTab === 'geral') {
+        return `
+          <div class="space-y-6">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="text-xs font-bold uppercase text-slate-500">Motivo do Status Atual</p>
+              <p class="text-sm font-semibold text-slate-900 mt-1">${a.reason}</p>
+              <p class="text-xs text-slate-600 mt-2"><strong>Observações da equipe:</strong> ${a.teamNotes}</p>
+            </div>
+
+            <div>
+              <h4 class="text-sm font-bold text-slate-900 mb-3">Último Check-in Diário (Notas de 1 a 5)</h4>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                ${[
+                  { label: 'Fadiga', val: a.wellness.fatigue },
+                  { label: 'Sono', val: a.wellness.sleep },
+                  { label: 'Dor Muscular', val: a.wellness.soreness },
+                  { label: 'Estresse', val: a.wellness.stress },
+                  { label: 'Humor', val: a.wellness.humor }
+                ].map(item => `
+                  <div class="p-3.5 rounded-xl border border-slate-200 text-center bg-slate-50/60">
+                    <span class="block text-xs font-semibold text-slate-500">${item.label}</span>
+                    <span class="text-2xl font-extrabold tabular-nums text-[#0F2942] mt-1 block">${item.val}<span class="text-xs text-slate-400">/5</span></span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl border border-slate-200 space-y-1.5">
+                <p class="font-bold text-slate-900 text-sm">Dados Cadastrais</p>
+                <p><strong>ID:</strong> ${a.id}</p>
+                <p><strong>Categoria:</strong> ${a.category}</p>
+                <p><strong>Posição:</strong> ${a.position}</p>
+                <p><strong>Enquadramento:</strong> ${isMinor ? 'Categoria de Base (Menor de idade)' : 'Adulto / Transição / Profissional'}</p>
+              </div>
+              <div class="p-4 rounded-xl border border-slate-200 space-y-1.5">
+                <p class="font-bold text-slate-900 text-sm">Responsável Legal & LGPD</p>
+                <p><strong>Responsável:</strong> ${a.lgpd.guardianName}</p>
+                <p><strong>Autorização LGPD:</strong> ${a.lgpd.guardianConsent ? 'Ativa / Assinada' : 'Pendente de assinatura'}</p>
+                <p><strong>Última atualização:</strong> ${a.lgpd.updatedAt}</p>
+              </div>
+            </div>
+          </div>
+        `;
       }
+
+      if (state.selectedAthleteTab === 'evolucao') {
+        return `
+          <div class="space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 mb-2">Linha do Tempo Semanal (Bem-estar, Carga e Peso)</h4>
+                <div class="h-64 w-full">
+                  <canvas id="detailTimelineChart"></canvas>
+                </div>
+              </div>
+              <div>
+                <h4 class="text-sm font-bold text-slate-900 mb-2">Carga de Treino Semanal do Atleta</h4>
+                <div class="h-64 w-full">
+                  <canvas id="detailWeeklyLoadChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h4 class="text-sm font-bold text-slate-900 mb-2">Histórico de Registros Diários</h4>
+              <div class="overflow-x-auto custom-scroll border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs min-w-[480px]">
+                  <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                    <tr>
+                      <th class="py-2 px-3">Data</th>
+                      <th class="py-2 px-3 text-center">Bem-estar</th>
+                      <th class="py-2 px-3 text-center">Esforço × Min</th>
+                      <th class="py-2 px-3 text-center">Carga</th>
+                      <th class="py-2 px-3 text-right">Semáforo</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${a.dailyHistory.map(h => `
+                      <tr>
+                        <td class="py-2 px-3 font-medium">${h.date}</td>
+                        <td class="py-2 px-3 text-center font-bold tabular-nums">${h.wellnessAvg}/5</td>
+                        <td class="py-2 px-3 text-center tabular-nums">${h.rpe} × ${h.minutes}m</td>
+                        <td class="py-2 px-3 text-center font-extrabold tabular-nums">${h.load}</td>
+                        <td class="py-2 px-3 text-right">${getStatusBadgeHTML(h.status)}</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.selectedAthleteTab === 'saude') {
+        return `
+          <div class="space-y-6">
+            <!-- Formulário Médico: Disponibilidade e Nova Lesão -->
+            <form onsubmit="saveMedicalUpdate(event, '${a.id}')" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-4">
+              <h4 class="text-sm font-bold text-slate-900">Atualizar Disponibilidade Médica & Registrar Lesão</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Disponibilidade</label>
+                  <select id="medAvailability" class="touch-target w-full px-3 py-2 text-xs font-bold bg-white border border-slate-300 rounded-xl">
+                    <option value="Apto" ${a.availability === 'Apto' ? 'selected' : ''}>Apto</option>
+                    <option value="Limitado" ${a.availability === 'Limitado' ? 'selected' : ''}>Limitado</option>
+                    <option value="Afastado" ${a.availability === 'Afastado' ? 'selected' : ''}>Afastado</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Tipo de Lesão (opcional)</label>
+                  <input id="medInjuryType" type="text" placeholder="Ex.: Estiramento grau I" class="touch-target w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Local do Corpo</label>
+                  <input id="medBodyPart" type="text" placeholder="Ex.: Coxa posterior" class="touch-target w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Dias Afastado</label>
+                  <input id="medDaysOut" type="number" min="0" max="365" value="0" class="touch-target w-full px-3 py-2 text-xs font-bold tabular-nums bg-white border border-slate-300 rounded-xl" />
+                </div>
+              </div>
+              <button type="submit" class="touch-target px-4 py-2 rounded-xl bg-[#0F2942] hover:bg-[#091A2B] text-white text-xs font-bold">
+                Salvar Atualização Médica
+              </button>
+            </form>
+
+            <!-- Histórico de Lesões -->
+            <div>
+              <h4 class="text-sm font-bold text-slate-900 mb-2">Histórico de Lesões</h4>
+              ${a.injuries.length === 0
+                ? '<p class="text-xs text-slate-500 p-3 rounded-xl bg-slate-50 border border-slate-200">Nenhuma lesão registrada até o momento.</p>'
+                : `<div class="space-y-2">
+                    ${a.injuries.map(inj => `
+                      <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/40 text-xs flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p class="font-bold text-slate-900">${inj.type} — ${inj.bodyPart}</p>
+                          <p class="text-slate-600">Registrada em ${inj.date} • <strong>${inj.daysOut} dias afastado</strong></p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full font-bold bg-rose-100 text-rose-800">${inj.active ? 'Ativa' : 'Encerrada'}</span>
+                      </div>
+                    `).join('')}
+                  </div>`
+              }
+            </div>
+
+            <!-- Nutrição Mensal -->
+            <div class="border-t border-slate-100 pt-5 space-y-4">
+              <h4 class="text-sm font-bold text-slate-900">Histórico Nutricional Mensal (Peso e % de Gordura)</h4>
+              <div class="overflow-x-auto custom-scroll border border-slate-200 rounded-xl">
+                <table class="w-full text-left border-collapse text-xs min-w-[380px]">
+                  <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                    <tr>
+                      <th class="py-2 px-3">Mês</th>
+                      <th class="py-2 px-3 text-center">Peso (kg)</th>
+                      <th class="py-2 px-3 text-center">% Gordura</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${a.nutrition.map(n => `
+                      <tr>
+                        <td class="py-2 px-3 font-medium">${n.month}</td>
+                        <td class="py-2 px-3 text-center font-bold tabular-nums">${n.weight.toFixed(1)} kg</td>
+                        <td class="py-2 px-3 text-center font-bold tabular-nums text-[#0284C7]">${n.bodyFat.toFixed(1)}%</td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+
+              <form onsubmit="saveNutritionUpdate(event, '${a.id}')" class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                <input id="nutWeight" type="number" step="0.1" min="35" max="130" placeholder="Novo peso (kg)" required class="touch-target px-3 py-2 text-xs font-bold bg-white border border-slate-300 rounded-xl" />
+                <input id="nutBodyFat" type="number" step="0.1" min="4" max="35" placeholder="Novo % gordura" required class="touch-target px-3 py-2 text-xs font-bold bg-white border border-slate-300 rounded-xl" />
+                <button type="submit" class="touch-target px-4 py-2 rounded-xl bg-[#0284C7] text-white text-xs font-bold">Registrar Medição</button>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.selectedAthleteTab === 'escolar') {
+        return `
+          <div class="space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-xs font-bold text-slate-500 uppercase">Frequência Escolar</span>
+                <p class="text-2xl font-extrabold tabular-nums text-slate-900 mt-1">${a.education.frequency}%</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-xs font-bold text-slate-500 uppercase">Média / Notas</span>
+                <p class="text-2xl font-extrabold tabular-nums text-slate-900 mt-1">${a.education.averageGrade > 0 ? a.education.averageGrade.toFixed(1) : 'N/A'}</p>
+              </div>
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <span class="text-xs font-bold text-slate-500 uppercase">Período</span>
+                <p class="text-base font-extrabold text-slate-900 mt-1">${a.education.bimester}</p>
+              </div>
+            </div>
+
+            <p class="text-xs text-slate-700 p-3.5 rounded-xl bg-sky-50/60 border border-sky-200">
+              <strong>Registro pedagógico:</strong> ${a.education.notes}
+            </p>
+
+            <form onsubmit="saveEducationUpdate(event, '${a.id}')" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <h4 class="text-sm font-bold text-slate-900">Atualizar Dados Escolares (Pedagogo / Responsável)</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Frequência (%)</label>
+                  <input id="eduFreq" type="number" min="0" max="100" value="${a.education.frequency}" class="touch-target w-full px-3 py-2 text-xs font-bold bg-white border border-slate-300 rounded-xl" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Média Escolar (0–10)</label>
+                  <input id="eduGrade" type="number" step="0.1" min="0" max="10" value="${a.education.averageGrade}" class="touch-target w-full px-3 py-2 text-xs font-bold bg-white border border-slate-300 rounded-xl" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Observação</label>
+                  <input id="eduNotes" type="text" value="${a.education.notes}" class="touch-target w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-xl" />
+                </div>
+              </div>
+              <button type="submit" class="touch-target px-4 py-2 rounded-xl bg-[#0F2942] text-white text-xs font-bold">Salvar Dados Escolares</button>
+            </form>
+          </div>
+        `;
+      }
+
+      // Aba 5: LGPD
+      return `
+        <div class="space-y-5">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+            <h4 class="text-sm font-bold text-slate-900">Consentimento e Governança LGPD</h4>
+            <p><strong>Consentimento do Atleta:</strong> ${a.lgpd.athleteConsent ? 'Assinado' : 'Pendente'}</p>
+            <p><strong>Responsável Legal:</strong> ${a.lgpd.guardianName}</p>
+            <p><strong>Autorização do Responsável (Menores):</strong> ${a.lgpd.guardianConsent ? 'Autorizado' : 'Pendente'}</p>
+            <p><strong>Finalidade:</strong> Acompanhamento de saúde física/mental, nutrição e apoio educacional em conformidade com a LGPD.</p>
+          </div>
+
+          ${isMinor ? `
+            <button onclick="toggleGuardianConsent('${a.id}')" class="touch-target px-4 py-2 rounded-xl bg-[#0284C7] text-white text-xs font-bold">
+              ${a.lgpd.guardianConsent ? 'Marcar Consentimento do Responsável como Pendente' : 'Confirmar Autorização do Responsável'}
+            </button>
+          ` : ''}
+
+          <div>
+            <h4 class="text-sm font-bold text-slate-900 mb-2">Registro de Auditoria e Acessos</h4>
+            <div class="divide-y divide-slate-100 border border-slate-200 rounded-xl text-xs">
+              ${a.auditLog.map(log => `
+                <div class="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                  <span class="font-medium text-slate-800">${log.action}</span>
+                  <span class="text-slate-500 font-semibold">${log.role} • ${log.timestamp}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function initAthleteDetailCharts() {
+      const a = state.athletes.find(x => x.id === state.selectedAthleteId) || state.athletes[0];
+      if (state.selectedAthleteTab !== 'evolucao') return;
+
+      const tCtx = document.getElementById('detailTimelineChart');
+      if (tCtx) {
+        state.charts.detailTimeline = new Chart(tCtx, {
+          type: 'line',
+          data: {
+            labels: a.weeksLabels,
+            datasets: [
+              { label: 'Bem-estar', data: a.timeline.wellness, borderColor: '#10B981', yAxisID: 'yW', tension: 0.3 },
+              { label: 'Carga', data: a.timeline.load, borderColor: '#0284C7', yAxisID: 'yL', tension: 0.3 },
+              { label: 'Peso (kg)', data: a.timeline.weight, borderColor: '#F59E0B', borderDash: [4, 4], yAxisID: 'yP', tension: 0.3 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              yW: { type: 'linear', position: 'left', min: 1, max: 5 },
+              yL: { type: 'linear', position: 'right', beginAtZero: true, grid: { drawOnChartArea: false } },
+              yP: { type: 'linear', position: 'right', display: false }
+            }
+          }
+        });
+      }
+
+      const wCtx = document.getElementById('detailWeeklyLoadChart');
+      if (wCtx) {
+        state.charts.detailWeekly = new Chart(wCtx, {
+          type: 'bar',
+          data: {
+            labels: a.weeksLabels,
+            datasets: [{
+              label: 'Carga Semanal (UA)',
+              data: a.training.weeklyLoads,
+              backgroundColor: '#0F2942',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true } }
+          }
+        });
+      }
+    }
+
+    function saveMedicalUpdate(e, athleteId) {
+      e.preventDefault();
+      const a = state.athletes.find(x => x.id === athleteId);
+      if (!a) return;
+
+      const newAvail = document.getElementById('medAvailability').value;
+      const injType = document.getElementById('medInjuryType').value.trim();
+      const bodyPart = document.getElementById('medBodyPart').value.trim();
+      const daysOut = Number(document.getElementById('medDaysOut').value) || 0;
+
+      a.availability = newAvail;
+      if (injType && bodyPart) {
+        a.injuries.unshift({
+          id: 'LES-' + Math.floor(100 + Math.random() * 900),
+          type: injType,
+          bodyPart,
+          daysOut,
+          date: '01/12/2026',
+          active: newAvail !== 'Apto'
+        });
+        a.reason = `${injType} (${bodyPart}) — ${daysOut} dias afastado.`;
+      } else if (newAvail === 'Apto') {
+        a.injuries.forEach(i => i.active = false);
+        a.reason = 'Liberado pelo departamento médico.';
+      }
+
+      a.status = evaluateAthleteStatus(a);
+      a.heatmap[a.heatmap.length - 1] = a.status;
+      saveState();
+      showToast(`Atualização médica de ${a.nickname} salva.`);
+      renderApp();
+    }
+
+    function saveNutritionUpdate(e, athleteId) {
+      e.preventDefault();
+      const a = state.athletes.find(x => x.id === athleteId);
+      if (!a) return;
+
+      const weight = Number(document.getElementById('nutWeight').value);
+      const bodyFat = Number(document.getElementById('nutBodyFat').value);
+      a.nutrition.push({ month: 'Dez/2026', weight, bodyFat });
+      a.timeline.weight[a.timeline.weight.length - 1] = weight;
+      saveState();
+      showToast(`Medição nutricional de ${a.nickname} registrada.`);
+      renderApp();
+    }
+
+    function saveEducationUpdate(e, athleteId) {
+      e.preventDefault();
+      const a = state.athletes.find(x => x.id === athleteId);
+      if (!a) return;
+
+      a.education.frequency = Number(document.getElementById('eduFreq').value) || 0;
+      a.education.averageGrade = Number(document.getElementById('eduGrade').value) || 0;
+      a.education.notes = document.getElementById('eduNotes').value.trim() || a.education.notes;
+      a.status = evaluateAthleteStatus(a);
+      a.heatmap[a.heatmap.length - 1] = a.status;
+      saveState();
+      showToast(`Dados escolares de ${a.nickname} salvos.`);
+      renderApp();
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderApp();
     });
   </script>
 </body>
