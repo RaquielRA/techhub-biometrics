@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TechHub | BioMetrics — Gestão de Atletas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    .hidden-view { display: none !important; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+
+  <!-- TELA DE LOGIN -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950/30">
+    <div class="w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
+      <div class="flex items-center gap-3 mb-6">
+        <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+          <i data-lucide="activity" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">TechHub</span>
+          <h1 class="text-xl font-bold text-white leading-tight">BioMetrics Atletas</h1>
+        </div>
+      </div>
+
+      <p class="text-sm text-slate-400 mb-6">
+        Plataforma de monitoramento biométrico, desempenho físico, acompanhamento educacional e conformidade LGPD.
+      </p>
+
+      <!-- BOTÃO DE ACESSO RÁPIDO (SUBSTITUI O LOGIN COM 1 TOQUE) -->
+      <button type="button" id="btn-quick-access" onclick="enterDashboard('Acesso Rápido (Demonstração)')"
+        class="w-full py-3.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-bold text-sm flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20 mb-5 cursor-pointer">
+        <i data-lucide="zap" class="w-4 h-4"></i>
+        Entrar com Acesso Rápido
+      </button>
+
+      <div class="relative flex items-center justify-center my-4">
+        <div class="border-t border-slate-800 w-full"></div>
+        <span class="bg-slate-900 px-3 text-xs text-slate-500 uppercase">ou credenciais</span>
+        <div class="border-t border-slate-800 w-full"></div>
+      </div>
+
+      <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+        <div>
+          <label for="email" class="block text-xs font-medium text-slate-300 mb-1.5">E-mail institucional</label>
+          <input id="email" type="email" value="coordenacao@techhub.com.br" placeholder="seu@email.com"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="password" class="block text-xs font-medium text-slate-300 mb-1.5">Senha</label>
+          <input id="password" type="password" value="123456" placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <button type="submit"
+          class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition cursor-pointer">
+          Entrar com E-mail
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-500">
+        <span class="flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Dados protegidos (LGPD)</span>
+        <span>v1.0 • TechHub</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD PRINCIPAL -->
+  <div id="dashboard-view" class="hidden-view min-h-screen flex flex-col">
+    <!-- TOPBAR -->
+    <header class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800 px-4 py-3">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <i data-lucide="activity" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-bold text-white text-base">TechHub BioMetrics</h2>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-medium">Ativo</span>
+            </div>
+            <p id="session-label" class="text-xs text-slate-400">Sessão: Acesso Rápido</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="logoutDashboard()"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- NAVEGAÇÃO POR ABAS -->
+    <nav class="bg-slate-900/60 border-b border-slate-800 px-4 overflow-x-auto">
+      <div class="max-w-7xl mx-auto flex gap-2 py-2.5">
+        <button type="button" data-tab="overview" onclick="switchTab('overview')"
+          class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Visão Geral
+        </button>
+        <button type="button" data-tab="athletes" onclick="switchTab('athletes')"
+          class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <i data-lucide="users" class="w-4 h-4"></i> Atletas & Biometria
+        </button>
+        <button type="button" data-tab="education" onclick="switchTab('education')"
+          class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <i data-lucide="graduation-cap" class="w-4 h-4"></i> Educação & Saúde
+        </button>
+        <button type="button" data-tab="lgpd" onclick="switchTab('lgpd')"
+          class="tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap cursor-pointer">
+          <i data-lucide="shield-check" class="w-4 h-4"></i> Conformidade LGPD
+        </button>
+      </div>
+    </nav>
+
+    <!-- CONTEÚDO -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
+
+      <!-- ABA 1: VISÃO GERAL -->
+      <section id="tab-overview" class="tab-panel space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+              <span>Atletas Monitorados</span>
+              <i data-lucide="users" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+            <p id="kpi-total" class="text-2xl font-bold text-white">6</p>
+            <p class="text-xs text-emerald-400 mt-1">100% com consentimento ativo</p>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+              <span>FC Média em Repouso</span>
+              <i data-lucide="heart-pulse" class="w-4 h-4 text-rose-400"></i>
+            </div>
+            <p class="text-2xl font-bold text-white">58 bpm</p>
+            <p class="text-xs text-slate-400 mt-1">Faixa ideal de condicionamento</p>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+              <span>VO₂ Máx Médio</span>
+              <i data-lucide="wind" class="w-4 h-4 text-sky-400"></i>
+            </div>
+            <p class="text-2xl font-bold text-white">54,8 mL/kg</p>
+            <p class="text-xs text-sky-400 mt-1">+3,2% nos últimos 30 dias</p>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-center justify-between text-slate-400 text-xs mb-2">
+              <span>Frequência Escolar</span>
+              <i data-lucide="book-open-check" class="w-4 h-4 text-amber-400"></i>
+            </div>
+            <p class="text-2xl font-bold text-white">96,4%</p>
+            <p class="text-xs text-amber-400 mt-1">Meta mínima: 85%</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <h3 class="text-sm font-semibold text-white mb-3">Evolução de Recuperação & Carga Semanal</h3>
+            <div class="h-64">
+              <canvas id="recoveryChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+            <h3 class="text-sm font-semibold text-white mb-3">Índice de Aptidão por Modalidade</h3>
+            <div class="h-64">
+              <canvas id="modalityChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: ATLETAS & BIOMETRIA -->
+      <section id="tab-athletes" class="tab-panel hidden-view space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
+          <div>
+            <h3 class="text-base font-bold text-white">Painel Biométrico dos Atletas</h3>
+            <p class="text-xs text-slate-400">Busque por nome ou modalidade para filtrar os registros.</p>
+          </div>
+          <input id="search-athlete" type="text" oninput="renderAthletes()" placeholder="Filtrar atleta ou esporte..."
+            class="px-3.5 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500 sm:w-64" />
+        </div>
+
+        <div id="athletes-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- ABA 3: EDUCAÇÃO & SAÚDE -->
+      <section id="tab-education" class="tab-panel hidden-view space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <h3 class="text-base font-bold text-white">Acompanhamento Educacional e Preventivo</h3>
+          <p class="text-sm text-slate-400">
+            Integração entre rendimento esportivo, assiduidade acadêmica e triagem clínica periódica.
+          </p>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-xs font-semibold text-emerald-400">Triagem Cardiológica</span>
+              <p class="text-lg font-bold text-white mt-1">100% em dia</p>
+              <p class="text-xs text-slate-400 mt-1">ECG e avaliação clínica validados sem restrições.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-xs font-semibold text-sky-400">Acompanhamento Escolar</span>
+              <p class="text-lg font-bold text-white mt-1">Média Geral: 8,4</p>
+              <p class="text-xs text-slate-400 mt-1">Todos os atletas acima do critério de elegibilidade.</p>
+            </div>
+            <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
+              <span class="text-xs font-semibold text-amber-400">Hidratação & Sono</span>
+              <p class="text-lg font-bold text-white mt-1">7h45m / noite</p>
+              <p class="text-xs text-slate-400 mt-1">Monitoramento diário via questionário matinal.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 4: LGPD -->
+      <section id="tab-lgpd" class="tab-panel hidden-view space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i>
+            <h3 class="text-base font-bold text-white">Governança de Dados Sensíveis (LGPD — Lei nº 13.709/2018)</h3>
+          </div>
+          <p class="text-sm text-slate-400">
+            Dados biométricos e de saúde são classificados como dados pessoais sensíveis (Art. 11) e tratados mediante consentimento específico do titular ou responsável legal.
+          </p>
+          <div class="space-y-2.5 text-xs text-slate-300">
+            <div class="p-3.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between">
+              <span>Termo de Consentimento Biométrico Digital</span>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">Assinado (6/6)</span>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between">
+              <span>Anonimização para Relatórios Estatísticos</span>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">Habilitada</span>
+            </div>
+            <div class="p-3.5 rounded-lg bg-slate-950 border border-slate-800 flex items-center justify-between">
+              <span>Controle de Acesso por Perfil Técnico</span>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">Ativo</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const athletesData = [
+      { name: "Lucas Andrade", sport: "Atletismo • 400m", fc: 54, vo2: 61.2, recovery: 94, school: "98%", status: "Liberado" },
+      { name: "Mariana Costa", sport: "Natação • 200m Livre", fc: 56, vo2: 58.5, recovery: 91, school: "97%", status: "Liberado" },
+      { name: "Gabriel Ferreira", sport: "Futebol • Meio-campo", fc: 60, vo2: 55.0, recovery: 85, school: "94%", status: "Atenção Carga" },
+      { name: "Beatriz Souza", sport: "Basquete • Ala", fc: 59, vo2: 52.4, recovery: 90, school: "99%", status: "Liberado" },
+      { name: "Rafael Oliveira", sport: "Ciclismo • Estrada", fc: 51, vo2: 64.1, recovery: 95, school: "95%", status: "Liberado" },
+      { name: "Camila Martins", sport: "Vôlei • Levantadora", fc: 62, vo2: 50.8, recovery: 88, school: "96%", status: "Liberado" }
+    ];
+
+    let chartsInitialized = false;
+
+    function enterDashboard(sourceLabel) {
+      const loginView = document.getElementById("login-view");
+      const dashboardView = document.getElementById("dashboard-view");
+      const sessionLabel = document.getElementById("session-label");
+
+      if (sessionLabel && sourceLabel) {
+        sessionLabel.textContent = "Sessão: " + sourceLabel;
+      }
+
+      loginView.classList.add("hidden-view");
+      dashboardView.classList.remove("hidden-view");
+      window.scrollTo(0, 0);
+
+      renderAthletes();
+      if (!chartsInitialized) {
+        initCharts();
+        chartsInitialized = true;
+      }
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    function handleLoginSubmit(event) {
+      event.preventDefault();
+      const emailInput = document.getElementById("email");
+      const userLabel = emailInput && emailInput.value.trim() ? emailInput.value.trim() : "Usuário TechHub";
+      enterDashboard(userLabel);
+    }
+
+    function logoutDashboard() {
+      document.getElementById("dashboard-view").classList.add("hidden-view");
+      document.getElementById("login-view").classList.remove("hidden-view");
+      window.scrollTo(0, 0);
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-panel").forEach(panel => {
+        panel.classList.add("hidden-view");
+      });
+      const activePanel = document.getElementById("tab-" + tabName);
+      if (activePanel) {
+        activePanel.classList.remove("hidden-view");
+      }
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = "tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 flex items-center gap-1.5 whitespace-nowrap cursor-pointer";
+        } else {
+          btn.className = "tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-slate-800/80 text-slate-300 hover:bg-slate-800 flex items-center gap-1.5 whitespace-nowrap cursor-pointer";
+        }
+      });
+    }
+
+    function renderAthletes() {
+      const grid = document.getElementById("athletes-grid");
+      if (!grid) return;
+      const query = (document.getElementById("search-athlete")?.value || "").toLowerCase();
+
+      const filtered = athletesData.filter(a =>
+        a.name.toLowerCase().includes(query) || a.sport.toLowerCase().includes(query)
+      );
+
+      grid.innerHTML = filtered.map(a => `
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-white text-sm">${a.name}</h4>
+              <p class="text-xs text-slate-400">${a.sport}</p>
+            </div>
+            <span class="text-[11px] px-2 py-0.5 rounded-full font-medium ${
+              a.status === "Liberado"
+                ? "bg-emerald-500/15 text-emerald-400"
+                : "bg-amber-500/15 text-amber-400"
+            }">${a.status}</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800 text-xs">
+            <div class="bg-slate-950 p-2 rounded-lg">
+              <span class="text-slate-500 block">FC Repouso</span>
+              <span class="font-semibold text-white">${a.fc} bpm</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg">
+              <span class="text-slate-500 block">VO₂ Máx</span>
+              <span class="font-semibold text-white">${a.vo2} mL/kg</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg">
+              <span class="text-slate-500 block">Recuperação</span>
+              <span class="font-semibold text-emerald-400">${a.recovery}%</span>
+            </div>
+            <div class="bg-slate-950 p-2 rounded-lg">
+              <span class="text-slate-500 block">Freq. Escolar</span>
+              <span class="font-semibold text-sky-400">${a.school}</span>
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function initCharts() {
+      if (typeof Chart === "undefined") return;
+
+      const ctx1 = document.getElementById("recoveryChart");
+      if (ctx1) {
+        new Chart(ctx1, {
+          type: "line",
+          data: {
+            labels: ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
+            datasets: [
+              {
+                label: "Recuperação (%)",
+                data: [88, 90, 87, 92, 91, 94],
+                borderColor: "#10b981",
+                backgroundColor: "rgba(16, 185, 129, 0.15)",
+                tension: 0.35,
+                fill: true
+              },
+              {
+                label: "Carga de Treino (%)",
+                data: [72, 80, 85, 76, 70, 60],
+                borderColor: "#38bdf8",
+                backgroundColor: "transparent",
+                tension: 0.35
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" } },
+              y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" }, min: 40, max: 100 }
+            }
+          }
+        });
+      }
+
+      const ctx2 = document.getElementById("modalityChart");
+      if (ctx2) {
+        new Chart(ctx2, {
+          type: "bar",
+          data: {
+            labels: ["Atletismo", "Natação", "Futebol", "Basquete", "Ciclismo", "Vôlei"],
+            datasets: [{
+              label: "Índice BioMetrics",
+              data: [94, 91, 85, 90, 95, 88],
+              backgroundColor: "#10b981",
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: "#cbd5e1", font: { size: 11 } } } },
+            scales: {
+              x: { ticks: { color: "#94a3b8" }, grid: { display: false } },
+              y: { ticks: { color: "#94a3b8" }, grid: { color: "rgba(148,163,184,0.1)" }, min: 50, max: 100 }
+            }
+          }
+        });
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    });
+  </script>
+</body>
+</html>
